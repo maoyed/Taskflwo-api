@@ -1,0 +1,12 @@
+✅ تم إعداد كل شيء! 
+
+الآن افتح PowerShell وشغّل هذا الأمر:
+
+cd "f:\college\حوسبة\نظام تدوين شخصي"
+git push -u origin main
+
+عند طلب Username/Password:
+- Username: maoyed
+- Password: [الصق الـ Token هنا - يبدأ بـ github_pat_]
+
+بعدها مباشرة الكود يرفع على GitHub! 🚀
