@@ -1,0 +1,44 @@
+# ملفات Node.js التي لا نحتاج نسخها للحاوية
+node_modules
+npm-debug.log
+yarn-error.log
+yarn.log
+
+# ملفات البيئة المحلية
+.env
+.env.local
+.env.*.local
+
+# ملفات Git
+.git
+.gitignore
+
+# ملفات التوثيق والتطوير
+README.md
+CHANGELOG.md
+.editorconfig
+.prettierrc
+.eslintrc
+
+# ملفات IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# ملفات النظام
+.DS_Store
+Thumbs.db
+
+# ملفات Docker
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# ملفات الاختبار
+test
+tests
+*.test.js
+*.spec.js
+coverage
+.nyc_output
