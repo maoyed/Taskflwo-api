@@ -384,6 +384,14 @@
             document.getElementById('completedNotes').textContent = completed;
         }
 
+
+        function getApiErrorMessage(result) {
+            if (!result) return 'حدث خطأ غير متوقع';
+            if (typeof result.error === 'string') return result.error;
+            if (result.error && result.error.message) return result.error.message;
+            return 'حدث خطأ غير متوقع';
+        }
+
         // دالة لجلب جميع الملاحظات
         async function fetchNotes(filter = 'all') {
             try {
@@ -402,7 +410,7 @@
                     displayNotes(result.data);
                     updateStats(result.data);
                 } else {
-                    throw new Error(result.error);
+                    throw new Error(getApiErrorMessage(result));
                 }
             } catch (error) {
                 console.error('خطأ في جلب الملاحظات:', error);
@@ -487,7 +495,7 @@
                     noteForm.reset();
                     fetchNotes(currentFilter);
                 } else {
-                    throw new Error(result.error);
+                    throw new Error(getApiErrorMessage(result));
                 }
             } catch (error) {
                 console.error('خطأ في إضافة الملاحظة:', error);
@@ -512,7 +520,7 @@
                     showToast(done ? '✅ تم وضع علامة مكتملة' : '↩️ تم إلغاء العلامة');
                     fetchNotes(currentFilter);
                 } else {
-                    throw new Error(result.error);
+                    throw new Error(getApiErrorMessage(result));
                 }
             } catch (error) {
                 console.error('خطأ في تحديث الملاحظة:', error);
@@ -537,7 +545,7 @@
                     showToast('🗑️ تم حذف الملاحظة بنجاح');
                     fetchNotes(currentFilter);
                 } else {
-                    throw new Error(result.error);
+                    throw new Error(getApiErrorMessage(result));
                 }
             } catch (error) {
                 console.error('خطأ في حذف الملاحظة:', error);

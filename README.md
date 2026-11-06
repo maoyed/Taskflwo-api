@@ -390,3 +390,86 @@ curl -X DELETE http://localhost:3000/notes/1
 ---
 
 صُنع بـ ❤️ للمجتمع العربي
+
+## 🏗️ البنية الحالية للتطبيق
+
+تم تنظيم الخادم إلى طبقات لتسهيل الصيانة:
+
+- `src/config` لإدارة إعدادات البيئة
+- `src/db` لإنشاء اتصال قاعدة البيانات
+- `src/repositories` للوصول للبيانات
+- `src/services` لمنطق الأعمال
+- `src/controllers` لمعالجة الطلبات
+- `src/routes` لتعريف المسارات
+- `src/middleware` للأمان والتحقق ومعالجة الأخطاء
+
+## 🔐 الأمان والجودة
+
+تمت إضافة:
+
+- `helmet` لتقوية ترويسات الأمان
+- `express-rate-limit` للحد من إساءة الاستخدام
+- إعداد CORS قابل للتخصيص عبر `CORS_ORIGINS`
+- توحيد استجابات النجاح والخطأ
+- التحقق من المدخلات لكل مسارات الملاحظات
+
+## 🧪 الاختبارات والجودة البرمجية
+
+### الأوامر المتاحة
+
+```bash
+npm run lint
+npm test
+npm run check
+```
+
+### الاختبارات
+
+تمت إضافة اختبارات أساسية لواجهات:
+
+- `GET /health`
+- تدفق CRUD كامل لمسارات `/notes`
+- التحقق من أخطاء الإدخال غير الصحيحة
+
+### التكامل المستمر (CI)
+
+يوجد Workflow في:
+
+- `.github/workflows/ci.yml`
+
+ويقوم بتشغيل lint + test تلقائياً على push و pull request.
+
+## 👥 Team-first Features (New)
+
+The API now includes a collaborative team model under `/team`:
+
+- Workspaces and membership roles (`owner`, `admin`, `member`, `viewer`)
+- Projects per workspace
+- Shared notes with Markdown support, tags, and search filters
+- Note collaboration: comments, mentions (`@username`), and version history
+- Open/Resolved note state plus legacy done flag
+- Developer-friendly note metadata: template type, snippet flag, GitHub reference (PR/Issue/Commit link)
+- Internal API key generation (hashed at rest)
+- Workspace audit logs and JSON export endpoint
+
+### Main Team Endpoints
+
+- `POST /team/workspaces`
+- `GET /team/workspaces`
+- `POST /team/workspaces/:workspaceId/members`
+- `POST /team/workspaces/:workspaceId/projects`
+- `POST /team/workspaces/:workspaceId/notes`
+- `GET /team/workspaces/:workspaceId/notes?q=&tag=&status=&done=&projectId=`
+- `PATCH /team/workspaces/:workspaceId/notes/:noteId`
+- `POST /team/workspaces/:workspaceId/notes/:noteId/comments`
+- `GET /team/workspaces/:workspaceId/notes/:noteId/versions`
+- `POST /team/workspaces/:workspaceId/api-keys`
+- `GET /team/workspaces/:workspaceId/audit-logs`
+- `GET /team/workspaces/:workspaceId/export`
+
+### Team Request Identity
+
+Team endpoints require headers:
+
+- `X-User-Email`
+- `X-User-Name`

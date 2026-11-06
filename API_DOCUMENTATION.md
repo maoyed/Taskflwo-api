@@ -593,3 +593,73 @@ print(response.json())
 ---
 
 صُنع بـ ❤️ للمجتمع العربي
+
+---
+
+## 🆕 تحديثات الاستجابة (الإصدار الحالي)
+
+- تم توحيد شكل الاستجابة الناجحة إلى:
+
+```json
+{
+  "success": true,
+  "message": "اختياري",
+  "data": {},
+  "meta": {}
+}
+```
+
+- تم توحيد شكل الاستجابة في حالة الخطأ إلى:
+
+```json
+{
+  "success": false,
+  "error": {
+    "message": "رسالة الخطأ",
+    "details": {}
+  }
+}
+```
+
+- في `GET /notes` أصبح عدد النتائج ضمن `meta.count` بدلاً من `count` مباشرة.
+- تمت إضافة endpoint جديد: `GET /ready` لفحص جاهزية الخادم.
+
+---
+
+## 👥 Team-first API (جديد)
+
+> كل طلبات `/team` تتطلب الهيدر:
+>
+> - `X-User-Email`
+> - `X-User-Name`
+
+### Workspaces
+
+- `POST /team/workspaces` إنشاء مساحة عمل
+- `GET /team/workspaces` جلب مساحات المستخدم
+- `GET /team/workspaces/:workspaceId` جلب مساحة عمل واحدة
+
+### Members & Roles
+
+- `POST /team/workspaces/:workspaceId/members` إضافة/تحديث عضو بدور (`owner/admin/member/viewer`)
+- `GET /team/workspaces/:workspaceId/members` جلب أعضاء مساحة العمل
+
+### Projects
+
+- `POST /team/workspaces/:workspaceId/projects` إنشاء مشروع
+- `GET /team/workspaces/:workspaceId/projects` جلب المشاريع
+
+### Collaborative Notes
+
+- `POST /team/workspaces/:workspaceId/notes` إنشاء ملاحظة تعاونية
+- `GET /team/workspaces/:workspaceId/notes` مع فلاتر: `q`, `tag`, `status`, `done`, `projectId`
+- `PATCH /team/workspaces/:workspaceId/notes/:noteId` تحديث مع حفظ نسخة تاريخية تلقائياً
+- `POST /team/workspaces/:workspaceId/notes/:noteId/comments` إضافة تعليق (يدعم mentions مثل `@dev`)
+- `GET /team/workspaces/:workspaceId/notes/:noteId/comments` جلب التعليقات
+- `GET /team/workspaces/:workspaceId/notes/:noteId/versions` جلب تاريخ النسخ
+
+### Developer Integrations & Ops
+
+- `POST /team/workspaces/:workspaceId/api-keys` إنشاء مفتاح API داخلي (يعرض مرة واحدة)
+- `GET /team/workspaces/:workspaceId/audit-logs` جلب سجل العمليات
+- `GET /team/workspaces/:workspaceId/export` تصدير بيانات مساحة العمل JSON
