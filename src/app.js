@@ -5,10 +5,12 @@ const { applySecurityMiddleware } = require('./middleware/security');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { createNotesController } = require('./controllers/notesController');
 const { createSystemController } = require('./controllers/systemController');
+const { createTeamController } = require('./controllers/teamController');
 const { createNotesRouter } = require('./routes/notesRoutes');
 const { createSystemRouter } = require('./routes/systemRoutes');
+const { createTeamRouter } = require('./routes/teamRoutes');
 
-function createApp({ config, notesService, version }) {
+function createApp({ config, notesService, teamService, version }) {
   const app = express();
 
   applySecurityMiddleware(app, config);
@@ -18,6 +20,7 @@ function createApp({ config, notesService, version }) {
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
   const notesController = createNotesController(notesService);
+  const teamController = createTeamController(teamService);
   const systemController = createSystemController({
     healthCheck: notesService.checkDatabaseHealth,
     version,
@@ -25,6 +28,7 @@ function createApp({ config, notesService, version }) {
 
   app.use('/', createSystemRouter(systemController));
   app.use('/notes', createNotesRouter(notesController));
+  app.use('/team', createTeamRouter(teamController));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

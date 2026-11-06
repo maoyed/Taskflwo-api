@@ -14,6 +14,10 @@ function createSystemController({ healthCheck, version }) {
           'DELETE /notes/:id': 'حذف ملاحظة',
           'GET /health': 'فحص صحة الخادم',
           'GET /ready': 'فحص جاهزية الخادم',
+          'POST /team/workspaces': 'إنشاء مساحة عمل للفرق',
+          'GET /team/workspaces': 'جلب مساحات عمل المستخدم',
+          'POST /team/workspaces/:workspaceId/projects': 'إنشاء مشروع داخل مساحة عمل',
+          'POST /team/workspaces/:workspaceId/notes': 'إنشاء ملاحظة تعاونية',
         },
       },
     });

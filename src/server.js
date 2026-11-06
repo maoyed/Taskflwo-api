@@ -6,7 +6,9 @@ const packageJson = require('../package.json');
 const { getConfig } = require('./config/env');
 const { createPool } = require('./db/pool');
 const { createNotesRepository } = require('./repositories/notesRepository');
+const { createTeamRepository } = require('./repositories/teamRepository');
 const { createNotesService } = require('./services/notesService');
+const { createTeamService } = require('./services/teamService');
 const { createApp } = require('./app');
 
 async function startServer() {
@@ -19,15 +21,20 @@ async function startServer() {
 
   const pool = createPool(config);
   const notesRepository = createNotesRepository(pool);
+  const teamRepository = createTeamRepository(pool);
+
   const notesService = createNotesService(notesRepository);
+  const teamService = createTeamService(teamRepository);
 
   try {
     await notesService.checkDatabaseHealth();
     await notesService.initializeDatabase();
+    await teamService.initializeDatabase();
 
     const app = createApp({
       config,
       notesService,
+      teamService,
       version: packageJson.version,
     });
 
