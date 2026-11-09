@@ -217,8 +217,13 @@
                         <input type="text" id="createUserName" placeholder="اسمك الكامل" required>
                     </div>
                     <div class="form-group">
-                        <label>البريد الإلكتروني (اختياري)</label>
-                        <input type="email" id="createUserEmail" placeholder="email@example.com">
+                        <label>البريد الإلكتروني *</label>
+                        <input type="email" id="createUserEmail" placeholder="email@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label>كلمة المرور *</label>
+                        <input type="password" id="createPassword" placeholder="8+ أحرف، حرف كبير، صغير، رقم" required>
+                        <small style="color: #999; font-size: 0.85rem;">يجب أن تحتوي على حرف كبير (A-Z)، حرف صغير (a-z)، ورقم</small>
                     </div>
                     <button type="submit" class="btn btn-primary">🎯 إنشاء المساحة</button>
                 </form>
@@ -244,8 +249,13 @@
                         <input type="text" id="joinUserName" placeholder="اسمك الكامل" required>
                     </div>
                     <div class="form-group">
-                        <label>البريد الإلكتروني (اختياري)</label>
-                        <input type="email" id="joinUserEmail" placeholder="email@example.com">
+                        <label>البريد الإلكتروني *</label>
+                        <input type="email" id="joinUserEmail" placeholder="email@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label>كلمة المرور *</label>
+                        <input type="password" id="joinPassword" placeholder="8+ أحرف" required>
+                        <small style="color: #999; font-size: 0.85rem;">يجب أن تحتوي على حرف كبير، حرف صغير، ورقم</small>
                     </div>
                     <button type="submit" class="btn btn-primary">🚪 الانضمام</button>
                 </form>
@@ -288,6 +298,7 @@
             const teamName = document.getElementById('createTeamName').value;
             const userName = document.getElementById('createUserName').value;
             const userEmail = document.getElementById('createUserEmail').value;
+            const password = document.getElementById('createPassword').value;
 
             document.getElementById('createLoading').style.display = 'block';
             document.getElementById('createError').style.display = 'none';
@@ -299,7 +310,8 @@
                     body: JSON.stringify({
                         name: teamName,
                         ownerName: userName,
-                        ownerEmail: userEmail || null
+                        ownerEmail: userEmail,
+                        ownerPassword: password
                     })
                 });
 
@@ -309,6 +321,7 @@
                     // حفظ البيانات
                     localStorage.setItem('workspace', JSON.stringify(result.data.workspace));
                     localStorage.setItem('member', JSON.stringify(result.data.owner));
+                    localStorage.setItem('token', result.data.token);
 
                     // عرض رسالة النجاح
                     alert(`🎉 تم إنشاء المساحة بنجاح!\n\nكود المساحة: ${result.data.workspace.code}\n\nشارك هذا الكود مع فريقك`);
@@ -320,7 +333,7 @@
                     document.getElementById('createError').style.display = 'block';
                 }
             } catch (error) {
-                document.getElementById('createError').textContent = 'حدث خطأ في الاتصال';
+                document.getElementById('createError').textContent = 'حدث خطأ في الاتصال: ' + error.message;
                 document.getElementById('createError').style.display = 'block';
             } finally {
                 document.getElementById('createLoading').style.display = 'none';
@@ -334,6 +347,7 @@
             const code = document.getElementById('joinCode').value.trim().toUpperCase();
             const userName = document.getElementById('joinUserName').value;
             const userEmail = document.getElementById('joinUserEmail').value;
+            const password = document.getElementById('joinPassword').value;
 
             document.getElementById('joinLoading').style.display = 'block';
             document.getElementById('joinError').style.display = 'none';
@@ -349,29 +363,32 @@
 
                 const workspace = workspaceResult.data;
 
-                // إضافة العضو
-                const memberResponse = await fetch(`${API_URL}/workspaces/${workspace.id}/members`, {
+                // التسجيل في المساحة
+                const registerResponse = await fetch(`${API_URL}/auth/register`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         name: userName,
-                        email: userEmail || null
+                        email: userEmail,
+                        password: password,
+                        workspace_code: code
                     })
                 });
 
-                const memberResult = await memberResponse.json();
+                const registerResult = await registerResponse.json();
 
-                if (memberResult.success) {
+                if (registerResult.success) {
                     // حفظ البيانات
                     localStorage.setItem('workspace', JSON.stringify(workspace));
-                    localStorage.setItem('member', JSON.stringify(memberResult.data));
+                    localStorage.setItem('member', JSON.stringify(registerResult.data.member));
+                    localStorage.setItem('token', registerResult.data.token);
 
                     alert(`🎉 تم الانضمام بنجاح!\n\nمرحباً بك في: ${workspace.name}`);
 
                     // الانتقال للتطبيق
                     window.location.href = '/app.html';
                 } else {
-                    throw new Error(memberResult.error);
+                    throw new Error(registerResult.error);
                 }
             } catch (error) {
                 document.getElementById('joinError').textContent = error.message;
