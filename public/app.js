@@ -9,6 +9,44 @@ let allTasks = [];
 let allMembers = [];
 let currentFilter = 'all';
 
+// ============= Helper Functions =============
+
+/**
+ * دالة مساعدة لإرسال الطلبات مع Token
+ */
+function getAuthHeaders() {
+    const token = localStorage.getItem('token');
+    return {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+    };
+}
+
+/**
+ * Fetch مع المصادقة
+ */
+async function authFetch(url, options = {}) {
+    const headers = {
+        ...getAuthHeaders(),
+        ...(options.headers || {})
+    };
+    
+    const response = await fetch(url, {
+        ...options,
+        headers
+    });
+    
+    // إذا 401، ارجع لصفحة Login
+    if (response.status === 401) {
+        alert('انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً');
+        localStorage.clear();
+        window.location.href = '/login.html';
+        return null;
+    }
+    
+    return response;
+}
+
 // ============= Initialize =============
 
 document.addEventListener('DOMContentLoaded', init);
@@ -60,7 +98,8 @@ function displayUserInfo() {
 
 async function loadMembers() {
     try {
-        const response = await fetch(`${API_URL}/workspaces/${workspace.id}/members`);
+        const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/members`);
+        if (!response) return;
         const result = await response.json();
 
         if (result.success) {
@@ -81,7 +120,8 @@ async function loadTasks() {
             url += `?status=${currentFilter}`;
         }
 
-        const response = await fetch(url);
+        const response = await authFetch(url);
+        if (!response) return;
         const result = await response.json();
 
         if (result.success) {
@@ -95,7 +135,8 @@ async function loadTasks() {
 
 async function loadStats() {
     try {
-        const response = await fetch(`${API_URL}/workspaces/${workspace.id}/stats`);
+        const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/stats`);
+        if (!response) return;
         const result = await response.json();
 
         if (result.success) {
@@ -208,9 +249,11 @@ function renderTaskCard(task) {
 
 async function addTask(taskData) {
     try {
-        const response = await fetch(`${API_URL}/workspaces/${workspace.id}/tasks`, {
+        const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/tasks`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(taskData)
+        });
+        if (!response) return;
             body: JSON.stringify({
                 ...taskData,
                 created_by: currentMember.id
@@ -235,9 +278,11 @@ async function addTask(taskData) {
 
 async function updateTaskStatus(taskId, newStatus) {
     try {
-        const response = await fetch(`${API_URL}/workspaces/${workspace.id}/tasks/${taskId}`, {
+        const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/tasks/${taskId}`, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus })
+        });
+        if (!response) return;
             body: JSON.stringify({ status: newStatus })
         });
 
