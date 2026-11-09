@@ -26,25 +26,38 @@ function getAuthHeaders() {
  * Fetch مع المصادقة
  */
 async function authFetch(url, options = {}) {
+    const token = localStorage.getItem('token');
+    
+    console.log('📡 authFetch:', url);
+    console.log('🔑 Token:', token ? token.substring(0, 20) + '...' : 'مفقود');
+    
     const headers = {
         ...getAuthHeaders(),
         ...(options.headers || {})
     };
     
-    const response = await fetch(url, {
-        ...options,
-        headers
-    });
-    
-    // إذا 401، ارجع لصفحة Login
-    if (response.status === 401) {
-        alert('انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً');
-        localStorage.clear();
-        window.location.href = '/login.html';
-        return null;
+    try {
+        const response = await fetch(url, {
+            ...options,
+            headers
+        });
+        
+        console.log('📥 Response:', response.status, response.statusText);
+        
+        // إذا 401، ارجع لصفحة Login
+        if (response.status === 401) {
+            console.error('❌ 401 Unauthorized - Token منتهي أو غير صحيح');
+            alert('انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً');
+            localStorage.clear();
+            window.location.href = '/login.html';
+            return null;
+        }
+        
+        return response;
+    } catch (error) {
+        console.error('❌ خطأ في الاتصال:', error);
+        throw error;
     }
-    
-    return response;
 }
 
 // ============= Initialize =============
@@ -52,29 +65,45 @@ async function authFetch(url, options = {}) {
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
-    // جلب معلومات المساحة من localStorage
-    const workspaceData = JSON.parse(localStorage.getItem('workspace'));
-    const memberData = JSON.parse(localStorage.getItem('member'));
+    try {
+        // جلب معلومات المساحة من localStorage
+        const workspaceData = JSON.parse(localStorage.getItem('workspace'));
+        const memberData = JSON.parse(localStorage.getItem('member'));
+        const token = localStorage.getItem('token');
 
-    if (!workspaceData || !memberData) {
-        window.location.href = '/';
-        return;
+        console.log('Workspace:', workspaceData);
+        console.log('Member:', memberData);
+        console.log('Token:', token ? 'موجود' : 'مفقود');
+
+        if (!workspaceData || !memberData || !token) {
+            console.error('بيانات المساحة أو العضو أو Token مفقودة');
+            alert('لم يتم العثور على بيانات تسجيل الدخول. سيتم توجيهك لصفحة تسجيل الدخول.');
+            window.location.href = '/login.html';
+            return;
+        }
+
+        workspace = workspaceData;
+        currentMember = memberData;
+
+        // عرض معلومات المستخدم والمساحة
+        displayWorkspaceInfo();
+        displayUserInfo();
+
+        // جلب البيانات
+        await Promise.all([
+            loadMembers(),
+            loadTasks(),
+            loadStats()
+        ]);
+
+        // إعداد المستمعين
+        setupEventListeners();
+        
+        console.log('✅ تم تحميل الصفحة بنجاح');
+    } catch (error) {
+        console.error('❌ خطأ في تهيئة الصفحة:', error);
+        alert('حدث خطأ في تحميل الصفحة: ' + error.message);
     }
-
-    workspace = workspaceData;
-    currentMember = memberData;
-
-    // عرض معلومات المستخدم والمساحة
-    displayWorkspaceInfo();
-    displayUserInfo();
-
-    // جلب البيانات
-    await loadMembers();
-    await loadTasks();
-    await loadStats();
-
-    // إعداد المستمعين
-    setupEventListeners();
 }
 
 // ============= Display Functions =============
