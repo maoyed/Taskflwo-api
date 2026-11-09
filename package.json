@@ -1,11 +1,12 @@
 {
-  "name": "personal-notes-api",
-  "version": "1.0.0",
-  "description": "نظام تدوين شخصي وإدارة ملاحظات سحابي باستخدام Node.js و Express و PostgreSQL",
-  "main": "index.js",
+  "name": "team-workspace-manager",
+  "version": "2.0.0",
+  "description": "نظام إدارة المهام متعدد المساحات للفرق البرمجية - Multi-Workspace Task Management",
+  "main": "server.js",
   "scripts": {
-    "start": "node index.js",
-    "dev": "nodemon index.js"
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "legacy": "node index.js"
   },
   "keywords": [
     "notes",
