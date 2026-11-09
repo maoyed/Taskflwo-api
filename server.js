@@ -315,7 +315,7 @@ app.get('/api', (req, res) => {
 /**
  * POST /api/auth/register - تسجيل حساب جديد
  */
-app.post('/api/auth/register', validateEmail, validatePassword, sanitizeInput, async (req, res) => {
+app.post('/api/auth/register', sanitizeInput, validateEmail, validatePassword, async (req, res) => {
   try {
     const { email, password, name, workspace_code } = req.body;
 
@@ -528,7 +528,7 @@ app.get('/api/auth/me', authenticateToken, async (req, res) => {
 /**
  * POST /api/workspaces - إنشاء مساحة عمل جديدة
  */
-app.post('/api/workspaces', validateEmail, validatePassword, validateWorkspaceName, sanitizeInput, async (req, res) => {
+app.post('/api/workspaces', sanitizeInput, validateEmail, validatePassword, validateWorkspaceName, async (req, res) => {
   try {
     const { name, description, ownerName, ownerEmail, ownerPassword } = req.body;
 
@@ -691,7 +691,7 @@ app.get('/api/workspaces/:id/stats', authenticateToken, async (req, res) => {
 /**
  * POST /api/workspaces/:id/members - إضافة عضو
  */
-app.post('/api/workspaces/:id/members', authenticateToken, validateEmail, sanitizeInput, async (req, res) => {
+app.post('/api/workspaces/:id/members', authenticateToken, sanitizeInput, validateEmail, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, email, role } = req.body;
@@ -865,7 +865,7 @@ app.get('/api/workspaces/:id/tasks', authenticateToken, async (req, res) => {
 /**
  * POST /api/workspaces/:id/tasks - إضافة مهمة
  */
-app.post('/api/workspaces/:id/tasks', authenticateToken, validateTaskData, sanitizeInput, async (req, res) => {
+app.post('/api/workspaces/:id/tasks', authenticateToken, sanitizeInput, validateTaskData, async (req, res) => {
   try {
     const { id } = req.params;
     const { title, description, assigned_to, priority, due_date } = req.body;
