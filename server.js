@@ -13,14 +13,54 @@
 const express = require('express');
 const cors = require('cors');
 const { Pool } = require('pg');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config();
+
+// استيراد middleware المخصص
+const { authenticateToken, optionalAuth } = require('./middleware/auth');
+const { 
+  validateEmail, 
+  validatePassword, 
+  sanitizeInput,
+  validateWorkspaceName,
+  validateTaskData
+} = require('./middleware/validation');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+
+// ============= إعدادات الأمان =============
+app.use(helmet());
+app.use(cors({
+  origin: process.env.NODE_ENV === 'production' 
+    ? process.env.FRONTEND_URL 
+    : '*',
+  credentials: true
+}));
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 دقيقة
+  max: 100, // حد أقصى 100 طلب لكل IP
+  message: 'تم تجاوز عدد الطلبات المسموح به، يرجى المحاولة لاحقاً'
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5, // 5 محاولات تسجيل دخول فقط كل 15 دقيقة
+  message: 'تم تجاوز عدد محاولات تسجيل الدخول، يرجى المحاولة بعد 15 دقيقة'
+});
+
+app.use('/api/', limiter);
+app.use('/api/auth/', authLimiter);
 
 // ============= إعدادات Middleware =============
-app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(express.static('public'));
 
 // ============= قاعدة البيانات =============
@@ -87,12 +127,57 @@ async function createTablesInline() {
       id SERIAL PRIMARY KEY,
       workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
       name VARCHAR(255) NOT NULL,
-      email VARCHAR(255),
+      email VARCHAR(255) UNIQUE NOT NULL,
+      password_hash VARCHAR(255) NOT NULL,
       role VARCHAR(50) DEFAULT 'member',
       avatar_color VARCHAR(7) DEFAULT '#667eea',
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      last_login TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS idx_members_workspace ON members(workspace_id);
+    CREATE INDEX IF NOT EXISTS idx_members_email ON members(email);
+  `;
+
+  const createSessions = `
+    CREATE TABLE IF NOT EXISTS sessions (
+      id SERIAL PRIMARY KEY,
+      member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      token TEXT NOT NULL UNIQUE,
+      expires_at TIMESTAMP NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token);
+    CREATE INDEX IF NOT EXISTS idx_sessions_member ON sessions(member_id);
+  `;
+
+  const createNotifications = `
+    CREATE TABLE IF NOT EXISTS notifications (
+      id SERIAL PRIMARY KEY,
+      member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      type VARCHAR(50) NOT NULL,
+      title VARCHAR(255) NOT NULL,
+      message TEXT,
+      link VARCHAR(500),
+      is_read BOOLEAN DEFAULT FALSE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_notifications_member ON notifications(member_id);
+    CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(is_read);
+  `;
+
+  const createActivityLog = `
+    CREATE TABLE IF NOT EXISTS activity_log (
+      id SERIAL PRIMARY KEY,
+      workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+      member_id INTEGER REFERENCES members(id) ON DELETE SET NULL,
+      action VARCHAR(100) NOT NULL,
+      entity_type VARCHAR(50),
+      entity_id INTEGER,
+      details JSONB,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_activity_workspace ON activity_log(workspace_id);
+    CREATE INDEX IF NOT EXISTS idx_activity_member ON activity_log(member_id);
   `;
 
   const createTasks = `
@@ -126,6 +211,9 @@ async function createTablesInline() {
 
   await pool.query(createWorkspaces);
   await pool.query(createMembers);
+  await pool.query(createSessions);
+  await pool.query(createNotifications);
+  await pool.query(createActivityLog);
   await pool.query(createTasks);
   await pool.query(createComments);
   
@@ -133,6 +221,30 @@ async function createTablesInline() {
 }
 
 // ============= دوال مساعدة =============
+
+// تسجيل نشاط في النظام
+async function logActivity(workspace_id, member_id, action, entity_type, entity_id, details = {}) {
+  try {
+    await pool.query(
+      'INSERT INTO activity_log (workspace_id, member_id, action, entity_type, entity_id, details) VALUES ($1, $2, $3, $4, $5, $6)',
+      [workspace_id, member_id, action, entity_type, entity_id, JSON.stringify(details)]
+    );
+  } catch (error) {
+    console.error('خطأ في تسجيل النشاط:', error.message);
+  }
+}
+
+// إنشاء إشعار
+async function createNotification(member_id, type, title, message, link = null) {
+  try {
+    await pool.query(
+      'INSERT INTO notifications (member_id, type, title, message, link) VALUES ($1, $2, $3, $4, $5)',
+      [member_id, type, title, message, link]
+    );
+  } catch (error) {
+    console.error('خطأ في إنشاء الإشعار:', error.message);
+  }
+}
 
 // توليد كود فريد للـ workspace
 function generateWorkspaceCode() {
@@ -187,19 +299,241 @@ app.get('/api', (req, res) => {
   });
 });
 
+// ============= Authentication Routes =============
+
+/**
+ * POST /api/auth/register - تسجيل حساب جديد
+ */
+app.post('/api/auth/register', validateEmail, validatePassword, sanitizeInput, async (req, res) => {
+  try {
+    const { email, password, name, workspace_code } = req.body;
+
+    // التحقق من أن البريد غير مسجل
+    const existingUser = await pool.query('SELECT id FROM members WHERE email = $1', [email]);
+    if (existingUser.rows.length > 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'البريد الإلكتروني مسجل بالفعل'
+      });
+    }
+
+    // التحقق من وجود المساحة
+    const workspace = await pool.query('SELECT id FROM workspaces WHERE code = $1', [workspace_code]);
+    if (workspace.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'مساحة العمل غير موجودة'
+      });
+    }
+
+    // تشفير كلمة المرور
+    const password_hash = await bcrypt.hash(password, 10);
+
+    // إضافة العضو
+    const result = await pool.query(
+      'INSERT INTO members (workspace_id, name, email, password_hash, avatar_color) VALUES ($1, $2, $3, $4, $5) RETURNING id, workspace_id, name, email, role, avatar_color',
+      [workspace.rows[0].id, name, email, password_hash, generateAvatarColor()]
+    );
+
+    const member = result.rows[0];
+
+    // إنشاء JWT
+    const token = jwt.sign(
+      { id: member.id, workspace_id: member.workspace_id, email: member.email, role: member.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    // حفظ الجلسة
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 أيام
+    await pool.query(
+      'INSERT INTO sessions (member_id, token, expires_at) VALUES ($1, $2, $3)',
+      [member.id, token, expiresAt]
+    );
+
+    // تسجيل النشاط
+    await logActivity(member.workspace_id, member.id, 'MEMBER_REGISTERED', 'member', member.id);
+
+    res.status(201).json({
+      success: true,
+      message: 'تم التسجيل بنجاح',
+      data: {
+        member,
+        token
+      }
+    });
+  } catch (error) {
+    console.error('خطأ في التسجيل:', error);
+    res.status(500).json({
+      success: false,
+      error: 'حدث خطأ أثناء التسجيل'
+    });
+  }
+});
+
+/**
+ * POST /api/auth/login - تسجيل الدخول
+ */
+app.post('/api/auth/login', validateEmail, async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        error: 'البريد الإلكتروني وكلمة المرور مطلوبان'
+      });
+    }
+
+    // البحث عن المستخدم
+    const result = await pool.query(
+      'SELECT * FROM members WHERE email = $1',
+      [email]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(401).json({
+        success: false,
+        error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة'
+      });
+    }
+
+    const member = result.rows[0];
+
+    // التحقق من كلمة المرور
+    const isValidPassword = await bcrypt.compare(password, member.password_hash);
+    if (!isValidPassword) {
+      return res.status(401).json({
+        success: false,
+        error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة'
+      });
+    }
+
+    // إنشاء JWT
+    const token = jwt.sign(
+      { id: member.id, workspace_id: member.workspace_id, email: member.email, role: member.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    // حفظ الجلسة
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await pool.query(
+      'INSERT INTO sessions (member_id, token, expires_at) VALUES ($1, $2, $3)',
+      [member.id, token, expiresAt]
+    );
+
+    // تحديث آخر تسجيل دخول
+    await pool.query(
+      'UPDATE members SET last_login = CURRENT_TIMESTAMP WHERE id = $1',
+      [member.id]
+    );
+
+    // تسجيل النشاط
+    await logActivity(member.workspace_id, member.id, 'MEMBER_LOGIN', 'member', member.id);
+
+    // إزالة كلمة المرور من الاستجابة
+    delete member.password_hash;
+
+    res.json({
+      success: true,
+      message: 'تم تسجيل الدخول بنجاح',
+      data: {
+        member,
+        token
+      }
+    });
+  } catch (error) {
+    console.error('خطأ في تسجيل الدخول:', error);
+    res.status(500).json({
+      success: false,
+      error: 'حدث خطأ أثناء تسجيل الدخول'
+    });
+  }
+});
+
+/**
+ * POST /api/auth/logout - تسجيل الخروج
+ */
+app.post('/api/auth/logout', authenticateToken, async (req, res) => {
+  try {
+    const token = req.headers.authorization?.split(' ')[1];
+    
+    // حذف الجلسة
+    await pool.query('DELETE FROM sessions WHERE token = $1', [token]);
+
+    // تسجيل النشاط
+    await logActivity(req.user.workspace_id, req.user.id, 'MEMBER_LOGOUT', 'member', req.user.id);
+
+    res.json({
+      success: true,
+      message: 'تم تسجيل الخروج بنجاح'
+    });
+  } catch (error) {
+    console.error('خطأ في تسجيل الخروج:', error);
+    res.status(500).json({
+      success: false,
+      error: 'حدث خطأ أثناء تسجيل الخروج'
+    });
+  }
+});
+
+/**
+ * GET /api/auth/me - الحصول على المستخدم الحالي
+ */
+app.get('/api/auth/me', authenticateToken, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT m.id, m.workspace_id, m.name, m.email, m.role, m.avatar_color, m.created_at, m.last_login,
+              w.name as workspace_name, w.code as workspace_code
+       FROM members m
+       JOIN workspaces w ON m.workspace_id = w.id
+       WHERE m.id = $1`,
+      [req.user.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'المستخدم غير موجود'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: result.rows[0]
+    });
+  } catch (error) {
+    console.error('خطأ في جلب بيانات المستخدم:', error);
+    res.status(500).json({
+      success: false,
+      error: 'حدث خطأ أثناء جلب بيانات المستخدم'
+    });
+  }
+});
+
 // ============= Workspaces Routes =============
 
 /**
  * POST /api/workspaces - إنشاء مساحة عمل جديدة
  */
-app.post('/api/workspaces', async (req, res) => {
+app.post('/api/workspaces', validateEmail, validatePassword, validateWorkspaceName, sanitizeInput, async (req, res) => {
   try {
-    const { name, description, ownerName, ownerEmail } = req.body;
+    const { name, description, ownerName, ownerEmail, ownerPassword } = req.body;
 
-    if (!name || !ownerName) {
+    if (!name || !ownerName || !ownerEmail || !ownerPassword) {
       return res.status(400).json({
         success: false,
-        error: 'اسم المساحة واسم المالك مطلوبان'
+        error: 'جميع الحقول مطلوبة: اسم المساحة، اسم المالك، البريد الإلكتروني، كلمة المرور'
+      });
+    }
+
+    // التحقق من أن البريد غير مسجل
+    const existingUser = await pool.query('SELECT id FROM members WHERE email = $1', [ownerEmail]);
+    if (existingUser.rows.length > 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'البريد الإلكتروني مسجل بالفعل'
       });
     }
 
@@ -217,6 +551,9 @@ app.post('/api/workspaces', async (req, res) => {
       }
     }
 
+    // تشفير كلمة المرور
+    const password_hash = await bcrypt.hash(ownerPassword, 10);
+
     // إنشاء مساحة العمل
     const workspaceResult = await pool.query(
       'INSERT INTO workspaces (name, code, description) VALUES ($1, $2, $3) RETURNING *',
@@ -227,16 +564,36 @@ app.post('/api/workspaces', async (req, res) => {
 
     // إضافة المالك كعضو
     const memberResult = await pool.query(
-      'INSERT INTO members (workspace_id, name, email, role, avatar_color) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-      [workspace.id, ownerName, ownerEmail || null, 'owner', generateAvatarColor()]
+      'INSERT INTO members (workspace_id, name, email, password_hash, role, avatar_color) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, workspace_id, name, email, role, avatar_color',
+      [workspace.id, ownerName, ownerEmail, password_hash, 'owner', generateAvatarColor()]
     );
+
+    const owner = memberResult.rows[0];
+
+    // إنشاء JWT
+    const token = jwt.sign(
+      { id: owner.id, workspace_id: owner.workspace_id, email: owner.email, role: 'owner' },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    // حفظ الجلسة
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await pool.query(
+      'INSERT INTO sessions (member_id, token, expires_at) VALUES ($1, $2, $3)',
+      [owner.id, token, expiresAt]
+    );
+
+    // تسجيل النشاط
+    await logActivity(workspace.id, owner.id, 'WORKSPACE_CREATED', 'workspace', workspace.id);
 
     res.status(201).json({
       success: true,
       message: 'تم إنشاء مساحة العمل بنجاح',
       data: {
         workspace,
-        owner: memberResult.rows[0]
+        owner,
+        token
       }
     });
   } catch (error) {
@@ -251,7 +608,7 @@ app.post('/api/workspaces', async (req, res) => {
 /**
  * GET /api/workspaces/:code - الحصول على مساحة العمل بالكود
  */
-app.get('/api/workspaces/:code', async (req, res) => {
+app.get('/api/workspaces/:code', optionalAuth, async (req, res) => {
   try {
     const { code } = req.params;
 
@@ -283,9 +640,17 @@ app.get('/api/workspaces/:code', async (req, res) => {
 /**
  * GET /api/workspaces/:id/stats - إحصائيات المساحة
  */
-app.get('/api/workspaces/:id/stats', async (req, res) => {
+app.get('/api/workspaces/:id/stats', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
+
+    // التحقق من الصلاحية
+    if (req.user.workspace_id !== parseInt(id)) {
+      return res.status(403).json({
+        success: false,
+        error: 'ليس لديك صلاحية الوصول لهذه المساحة'
+      });
+    }
 
     const stats = await pool.query(`
       SELECT 
@@ -315,27 +680,70 @@ app.get('/api/workspaces/:id/stats', async (req, res) => {
 /**
  * POST /api/workspaces/:id/members - إضافة عضو
  */
-app.post('/api/workspaces/:id/members', async (req, res) => {
+app.post('/api/workspaces/:id/members', authenticateToken, validateEmail, sanitizeInput, async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, email } = req.body;
+    const { name, email, role } = req.body;
 
-    if (!name) {
-      return res.status(400).json({
+    // التحقق من الصلاحية
+    if (req.user.workspace_id !== parseInt(id)) {
+      return res.status(403).json({
         success: false,
-        error: 'اسم العضو مطلوب'
+        error: 'ليس لديك صلاحية الوصول لهذه المساحة'
       });
     }
 
+    // فقط المالك والأدمن يمكنهم إضافة أعضاء
+    if (req.user.role !== 'owner' && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        error: 'ليس لديك صلاحية إضافة أعضاء'
+      });
+    }
+
+    if (!name || !email) {
+      return res.status(400).json({
+        success: false,
+        error: 'اسم العضو والبريد الإلكتروني مطلوبان'
+      });
+    }
+
+    // التحقق من أن البريد غير مسجل
+    const existingUser = await pool.query('SELECT id FROM members WHERE email = $1', [email]);
+    if (existingUser.rows.length > 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'البريد الإلكتروني مسجل بالفعل'
+      });
+    }
+
+    // كلمة مرور مؤقتة
+    const tempPassword = Math.random().toString(36).slice(-8);
+    const password_hash = await bcrypt.hash(tempPassword, 10);
+
     const result = await pool.query(
-      'INSERT INTO members (workspace_id, name, email, avatar_color) VALUES ($1, $2, $3, $4) RETURNING *',
-      [id, name, email || null, generateAvatarColor()]
+      'INSERT INTO members (workspace_id, name, email, password_hash, role, avatar_color) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, workspace_id, name, email, role, avatar_color',
+      [id, name, email, password_hash, role || 'member', generateAvatarColor()]
+    );
+
+    // تسجيل النشاط
+    await logActivity(id, req.user.id, 'MEMBER_ADDED', 'member', result.rows[0].id, { added_by: req.user.name });
+
+    // إشعار العضو الجديد (في حال تطبيق نظام البريد)
+    await createNotification(
+      result.rows[0].id,
+      'WELCOME',
+      'مرحباً بك!',
+      `تمت إضافتك إلى المساحة. كلمة المرور المؤقتة: ${tempPassword}`
     );
 
     res.status(201).json({
       success: true,
       message: 'تم إضافة العضو بنجاح',
-      data: result.rows[0]
+      data: {
+        member: result.rows[0],
+        tempPassword // في الإنتاج، يُرسل عبر البريد
+      }
     });
   } catch (error) {
     console.error('خطأ في إضافة العضو:', error);
@@ -349,12 +757,20 @@ app.post('/api/workspaces/:id/members', async (req, res) => {
 /**
  * GET /api/workspaces/:id/members - قائمة الأعضاء
  */
-app.get('/api/workspaces/:id/members', async (req, res) => {
+app.get('/api/workspaces/:id/members', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
 
+    // التحقق من الصلاحية
+    if (req.user.workspace_id !== parseInt(id)) {
+      return res.status(403).json({
+        success: false,
+        error: 'ليس لديك صلاحية الوصول لهذه المساحة'
+      });
+    }
+
     const result = await pool.query(
-      'SELECT * FROM members WHERE workspace_id = $1 ORDER BY created_at ASC',
+      'SELECT id, workspace_id, name, email, role, avatar_color, created_at, last_login FROM members WHERE workspace_id = $1 ORDER BY created_at ASC',
       [id]
     );
 
@@ -377,10 +793,18 @@ app.get('/api/workspaces/:id/members', async (req, res) => {
 /**
  * GET /api/workspaces/:id/tasks - جلب مهام الفريق
  */
-app.get('/api/workspaces/:id/tasks', async (req, res) => {
+app.get('/api/workspaces/:id/tasks', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const { status, assigned_to } = req.query;
+
+    // التحقق من الصلاحية
+    if (req.user.workspace_id !== parseInt(id)) {
+      return res.status(403).json({
+        success: false,
+        error: 'ليس لديك صلاحية الوصول لهذه المساحة'
+      });
+    }
 
     let query = `
       SELECT 
@@ -430,10 +854,18 @@ app.get('/api/workspaces/:id/tasks', async (req, res) => {
 /**
  * POST /api/workspaces/:id/tasks - إضافة مهمة
  */
-app.post('/api/workspaces/:id/tasks', async (req, res) => {
+app.post('/api/workspaces/:id/tasks', authenticateToken, validateTaskData, sanitizeInput, async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, description, assigned_to, created_by, priority, due_date } = req.body;
+    const { title, description, assigned_to, priority, due_date } = req.body;
+
+    // التحقق من الصلاحية
+    if (req.user.workspace_id !== parseInt(id)) {
+      return res.status(403).json({
+        success: false,
+        error: 'ليس لديك صلاحية الوصول لهذه المساحة'
+      });
+    }
 
     if (!title) {
       return res.status(400).json({
@@ -445,8 +877,22 @@ app.post('/api/workspaces/:id/tasks', async (req, res) => {
     const result = await pool.query(
       `INSERT INTO tasks (workspace_id, title, description, assigned_to, created_by, priority, due_date) 
        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [id, title, description || null, assigned_to || null, created_by || null, priority || 'medium', due_date || null]
+      [id, title, description || null, assigned_to || null, req.user.id, priority || 'medium', due_date || null]
     );
+
+    // تسجيل النشاط
+    await logActivity(id, req.user.id, 'TASK_CREATED', 'task', result.rows[0].id, { title });
+
+    // إشعار للشخص المسند إليه
+    if (assigned_to) {
+      await createNotification(
+        assigned_to,
+        'TASK_ASSIGNED',
+        'مهمة جديدة',
+        `تم إسناد مهمة "${title}" إليك`,
+        `/task/${result.rows[0].id}`
+      );
+    }
 
     res.status(201).json({
       success: true,
@@ -465,10 +911,18 @@ app.post('/api/workspaces/:id/tasks', async (req, res) => {
 /**
  * PUT /api/workspaces/:id/tasks/:taskId - تحديث مهمة
  */
-app.put('/api/workspaces/:id/tasks/:taskId', async (req, res) => {
+app.put('/api/workspaces/:id/tasks/:taskId', authenticateToken, sanitizeInput, async (req, res) => {
   try {
     const { id, taskId } = req.params;
     const { title, description, status, assigned_to, priority, due_date } = req.body;
+
+    // التحقق من الصلاحية
+    if (req.user.workspace_id !== parseInt(id)) {
+      return res.status(403).json({
+        success: false,
+        error: 'ليس لديك صلاحية الوصول لهذه المساحة'
+      });
+    }
 
     // التحقق من أن المهمة تنتمي لهذه المساحة (العزل)
     const check = await pool.query(
@@ -537,6 +991,25 @@ app.put('/api/workspaces/:id/tasks/:taskId', async (req, res) => {
 
     const result = await pool.query(query, values);
 
+    // تسجيل النشاط
+    const changes = {};
+    if (title !== undefined) changes.title = title;
+    if (status !== undefined) changes.status = status;
+    if (assigned_to !== undefined) changes.assigned_to = assigned_to;
+    
+    await logActivity(id, req.user.id, 'TASK_UPDATED', 'task', taskId, changes);
+
+    // إشعار إذا تغير الشخص المسند إليه
+    if (assigned_to !== undefined && assigned_to !== check.rows[0].assigned_to) {
+      await createNotification(
+        assigned_to,
+        'TASK_ASSIGNED',
+        'مهمة مسندة إليك',
+        `تم إسناد مهمة "${result.rows[0].title}" إليك`,
+        `/task/${taskId}`
+      );
+    }
+
     res.json({
       success: true,
       message: 'تم تحديث المهمة بنجاح',
@@ -554,9 +1027,17 @@ app.put('/api/workspaces/:id/tasks/:taskId', async (req, res) => {
 /**
  * DELETE /api/workspaces/:id/tasks/:taskId - حذف مهمة
  */
-app.delete('/api/workspaces/:id/tasks/:taskId', async (req, res) => {
+app.delete('/api/workspaces/:id/tasks/:taskId', authenticateToken, async (req, res) => {
   try {
     const { id, taskId } = req.params;
+
+    // التحقق من الصلاحية
+    if (req.user.workspace_id !== parseInt(id)) {
+      return res.status(403).json({
+        success: false,
+        error: 'ليس لديك صلاحية الوصول لهذه المساحة'
+      });
+    }
 
     const result = await pool.query(
       'DELETE FROM tasks WHERE id = $1 AND workspace_id = $2 RETURNING *',
@@ -569,6 +1050,9 @@ app.delete('/api/workspaces/:id/tasks/:taskId', async (req, res) => {
         error: 'المهمة غير موجودة'
       });
     }
+
+    // تسجيل النشاط
+    await logActivity(id, req.user.id, 'TASK_DELETED', 'task', taskId, { title: result.rows[0].title });
 
     res.json({
       success: true,
@@ -589,7 +1073,7 @@ app.delete('/api/workspaces/:id/tasks/:taskId', async (req, res) => {
 /**
  * GET /api/tasks/:id/comments - جلب تعليقات المهمة
  */
-app.get('/api/tasks/:id/comments', async (req, res) => {
+app.get('/api/tasks/:id/comments', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -621,22 +1105,45 @@ app.get('/api/tasks/:id/comments', async (req, res) => {
 /**
  * POST /api/tasks/:id/comments - إضافة تعليق
  */
-app.post('/api/tasks/:id/comments', async (req, res) => {
+app.post('/api/tasks/:id/comments', authenticateToken, sanitizeInput, async (req, res) => {
   try {
     const { id } = req.params;
-    const { member_id, content } = req.body;
+    const { content } = req.body;
 
-    if (!member_id || !content) {
+    if (!content || content.trim().length === 0) {
       return res.status(400).json({
         success: false,
-        error: 'معرف العضو والمحتوى مطلوبان'
+        error: 'محتوى التعليق مطلوب'
+      });
+    }
+
+    // التحقق من أن المهمة موجودة وتنتمي لمساحة المستخدم
+    const taskCheck = await pool.query(
+      'SELECT workspace_id, title FROM tasks WHERE id = $1',
+      [id]
+    );
+
+    if (taskCheck.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'المهمة غير موجودة'
+      });
+    }
+
+    if (taskCheck.rows[0].workspace_id !== req.user.workspace_id) {
+      return res.status(403).json({
+        success: false,
+        error: 'ليس لديك صلاحية الوصول لهذه المهمة'
       });
     }
 
     const result = await pool.query(
       'INSERT INTO comments (task_id, member_id, content) VALUES ($1, $2, $3) RETURNING *',
-      [id, member_id, content]
+      [id, req.user.id, content]
     );
+
+    // تسجيل النشاط
+    await logActivity(req.user.workspace_id, req.user.id, 'COMMENT_ADDED', 'comment', result.rows[0].id, { task_id: id });
 
     res.status(201).json({
       success: true,
@@ -648,6 +1155,140 @@ app.post('/api/tasks/:id/comments', async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'حدث خطأ أثناء إضافة التعليق'
+    });
+  }
+});
+
+// ============= Notifications Routes =============
+
+/**
+ * GET /api/notifications - جلب إشعارات المستخدم
+ */
+app.get('/api/notifications', authenticateToken, async (req, res) => {
+  try {
+    const { limit = 20, unread_only = false } = req.query;
+
+    let query = 'SELECT * FROM notifications WHERE member_id = $1';
+    const params = [req.user.id];
+
+    if (unread_only === 'true') {
+      query += ' AND is_read = FALSE';
+    }
+
+    query += ' ORDER BY created_at DESC LIMIT $2';
+    params.push(parseInt(limit));
+
+    const result = await pool.query(query, params);
+
+    res.json({
+      success: true,
+      count: result.rows.length,
+      data: result.rows
+    });
+  } catch (error) {
+    console.error('خطأ في جلب الإشعارات:', error);
+    res.status(500).json({
+      success: false,
+      error: 'حدث خطأ أثناء جلب الإشعارات'
+    });
+  }
+});
+
+/**
+ * PUT /api/notifications/:id/read - تعليم إشعار كمقروء
+ */
+app.put('/api/notifications/:id/read', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const result = await pool.query(
+      'UPDATE notifications SET is_read = TRUE WHERE id = $1 AND member_id = $2 RETURNING *',
+      [id, req.user.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'الإشعار غير موجود'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: result.rows[0]
+    });
+  } catch (error) {
+    console.error('خطأ في تحديث الإشعار:', error);
+    res.status(500).json({
+      success: false,
+      error: 'حدث خطأ أثناء تحديث الإشعار'
+    });
+  }
+});
+
+/**
+ * PUT /api/notifications/read-all - تعليم جميع الإشعارات كمقروءة
+ */
+app.put('/api/notifications/read-all', authenticateToken, async (req, res) => {
+  try {
+    await pool.query(
+      'UPDATE notifications SET is_read = TRUE WHERE member_id = $1 AND is_read = FALSE',
+      [req.user.id]
+    );
+
+    res.json({
+      success: true,
+      message: 'تم تعليم جميع الإشعارات كمقروءة'
+    });
+  } catch (error) {
+    console.error('خطأ في تحديث الإشعارات:', error);
+    res.status(500).json({
+      success: false,
+      error: 'حدث خطأ أثناء تحديث الإشعارات'
+    });
+  }
+});
+
+// ============= Activity Log Routes =============
+
+/**
+ * GET /api/workspaces/:id/activity - جلب سجل الأنشطة
+ */
+app.get('/api/workspaces/:id/activity', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { limit = 50 } = req.query;
+
+    // التحقق من الصلاحية
+    if (req.user.workspace_id !== parseInt(id)) {
+      return res.status(403).json({
+        success: false,
+        error: 'ليس لديك صلاحية الوصول لهذه المساحة'
+      });
+    }
+
+    const result = await pool.query(`
+      SELECT 
+        a.*,
+        m.name as member_name,
+        m.avatar_color
+      FROM activity_log a
+      LEFT JOIN members m ON a.member_id = m.id
+      WHERE a.workspace_id = $1
+      ORDER BY a.created_at DESC
+      LIMIT $2
+    `, [id, parseInt(limit)]);
+
+    res.json({
+      success: true,
+      count: result.rows.length,
+      data: result.rows
+    });
+  } catch (error) {
+    console.error('خطأ في جلب سجل الأنشطة:', error);
+    res.status(500).json({
+      success: false,
+      error: 'حدث خطأ أثناء جلب سجل الأنشطة'
     });
   }
 });
