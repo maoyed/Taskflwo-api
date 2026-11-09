@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مرحباً - نظام إدارة المهام</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .hero h1 {
+            color: white;
+            font-size: 3rem;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .hero p {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.2rem;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.8rem;
+        }
+
+        .card p {
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .features {
+            margin-top: 40px;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .features h3 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 1.5rem;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .feature-item {
+            text-align: center;
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .feature-text {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .features-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+            color: #667eea;
+        }
+
+        .error {
+            background: #fee;
+            color: #c00;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="hero">
+            <h1>🚀 نظام إدارة المهام للفرق</h1>
+            <p>نظّم مهامك البرمجية مع فريقك بكفاءة وسهولة</p>
+        </div>
+
+        <div class="cards">
+            <!-- إنشاء مساحة جديدة -->
+            <div class="card">
+                <div class="card-icon">✨</div>
+                <h2>إنشاء مساحة جديدة</h2>
+                <p>ابدأ مساحة عمل جديدة لفريقك واحصل على كود خاص للانضمام</p>
+
+                <div class="error" id="createError"></div>
+
+                <form id="createForm">
+                    <div class="form-group">
+                        <label>اسم الفريق *</label>
+                        <input type="text" id="createTeamName" placeholder="مثلاً: فريق التطوير" required>
+                    </div>
+                    <div class="form-group">
+                        <label>اسمك *</label>
+                        <input type="text" id="createUserName" placeholder="اسمك الكامل" required>
+                    </div>
+                    <div class="form-group">
+                        <label>البريد الإلكتروني (اختياري)</label>
+                        <input type="email" id="createUserEmail" placeholder="email@example.com">
+                    </div>
+                    <button type="submit" class="btn btn-primary">🎯 إنشاء المساحة</button>
+                </form>
+
+                <div class="loading" id="createLoading">جاري الإنشاء...</div>
+            </div>
+
+            <!-- الانضمام لمساحة موجودة -->
+            <div class="card">
+                <div class="card-icon">🔗</div>
+                <h2>الانضمام لمساحة</h2>
+                <p>انضم إلى فريقك باستخدام كود المساحة الخاص بهم</p>
+
+                <div class="error" id="joinError"></div>
+
+                <form id="joinForm">
+                    <div class="form-group">
+                        <label>كود المساحة *</label>
+                        <input type="text" id="joinCode" placeholder="TEAM-XXXXXXXX" required style="text-transform: uppercase;">
+                    </div>
+                    <div class="form-group">
+                        <label>اسمك *</label>
+                        <input type="text" id="joinUserName" placeholder="اسمك الكامل" required>
+                    </div>
+                    <div class="form-group">
+                        <label>البريد الإلكتروني (اختياري)</label>
+                        <input type="email" id="joinUserEmail" placeholder="email@example.com">
+                    </div>
+                    <button type="submit" class="btn btn-primary">🚪 الانضمام</button>
+                </form>
+
+                <div class="loading" id="joinLoading">جاري التحقق...</div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="features">
+            <h3>✨ مميزات النظام</h3>
+            <div class="features-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">🏢</div>
+                    <div class="feature-text">مساحات معزولة</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">👥</div>
+                    <div class="feature-text">إدارة الفريق</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">📋</div>
+                    <div class="feature-text">لوحة كانبان</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">💬</div>
+                    <div class="feature-text">التعليقات</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin + '/api';
+
+        // إنشاء مساحة جديدة
+        document.getElementById('createForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const teamName = document.getElementById('createTeamName').value;
+            const userName = document.getElementById('createUserName').value;
+            const userEmail = document.getElementById('createUserEmail').value;
+
+            document.getElementById('createLoading').style.display = 'block';
+            document.getElementById('createError').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_URL}/workspaces`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: teamName,
+                        ownerName: userName,
+                        ownerEmail: userEmail || null
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // حفظ البيانات
+                    localStorage.setItem('workspace', JSON.stringify(result.data.workspace));
+                    localStorage.setItem('member', JSON.stringify(result.data.owner));
+
+                    // عرض رسالة النجاح
+                    alert(`🎉 تم إنشاء المساحة بنجاح!\n\nكود المساحة: ${result.data.workspace.code}\n\nشارك هذا الكود مع فريقك`);
+
+                    // الانتقال للتطبيق
+                    window.location.href = '/app.html';
+                } else {
+                    document.getElementById('createError').textContent = result.error;
+                    document.getElementById('createError').style.display = 'block';
+                }
+            } catch (error) {
+                document.getElementById('createError').textContent = 'حدث خطأ في الاتصال';
+                document.getElementById('createError').style.display = 'block';
+            } finally {
+                document.getElementById('createLoading').style.display = 'none';
+            }
+        });
+
+        // الانضمام لمساحة
+        document.getElementById('joinForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const code = document.getElementById('joinCode').value.trim().toUpperCase();
+            const userName = document.getElementById('joinUserName').value;
+            const userEmail = document.getElementById('joinUserEmail').value;
+
+            document.getElementById('joinLoading').style.display = 'block';
+            document.getElementById('joinError').style.display = 'none';
+
+            try {
+                // التحقق من وجود المساحة
+                const workspaceResponse = await fetch(`${API_URL}/workspaces/${code}`);
+                const workspaceResult = await workspaceResponse.json();
+
+                if (!workspaceResult.success) {
+                    throw new Error('كود المساحة غير صحيح');
+                }
+
+                const workspace = workspaceResult.data;
+
+                // إضافة العضو
+                const memberResponse = await fetch(`${API_URL}/workspaces/${workspace.id}/members`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: userName,
+                        email: userEmail || null
+                    })
+                });
+
+                const memberResult = await memberResponse.json();
+
+                if (memberResult.success) {
+                    // حفظ البيانات
+                    localStorage.setItem('workspace', JSON.stringify(workspace));
+                    localStorage.setItem('member', JSON.stringify(memberResult.data));
+
+                    alert(`🎉 تم الانضمام بنجاح!\n\nمرحباً بك في: ${workspace.name}`);
+
+                    // الانتقال للتطبيق
+                    window.location.href = '/app.html';
+                } else {
+                    throw new Error(memberResult.error);
+                }
+            } catch (error) {
+                document.getElementById('joinError').textContent = error.message;
+                document.getElementById('joinError').style.display = 'block';
+            } finally {
+                document.getElementById('joinLoading').style.display = 'none';
+            }
+        });
+
+        // تحويل كود المساحة للأحرف الكبيرة تلقائياً
+        document.getElementById('joinCode').addEventListener('input', (e) => {
+            e.target.value = e.target.value.toUpperCase();
+        });
+    </script>
+</body>
+</html>

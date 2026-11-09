@@ -1,0 +1,354 @@
+/**
+ * 🚀 نظام إدارة المهام - Frontend Logic
+ */
+
+const API_URL = window.location.origin + '/api';
+let workspace = null;
+let currentMember = null;
+let allTasks = [];
+let allMembers = [];
+let currentFilter = 'all';
+
+// ============= Initialize =============
+
+document.addEventListener('DOMContentLoaded', init);
+
+async function init() {
+    // جلب معلومات المساحة من localStorage
+    const workspaceData = JSON.parse(localStorage.getItem('workspace'));
+    const memberData = JSON.parse(localStorage.getItem('member'));
+
+    if (!workspaceData || !memberData) {
+        window.location.href = '/';
+        return;
+    }
+
+    workspace = workspaceData;
+    currentMember = memberData;
+
+    // عرض معلومات المستخدم والمساحة
+    displayWorkspaceInfo();
+    displayUserInfo();
+
+    // جلب البيانات
+    await loadMembers();
+    await loadTasks();
+    await loadStats();
+
+    // إعداد المستمعين
+    setupEventListeners();
+}
+
+// ============= Display Functions =============
+
+function displayWorkspaceInfo() {
+    document.getElementById('workspaceName').textContent = workspace.name;
+    document.getElementById('workspaceCode').textContent = `الكود: ${workspace.code}`;
+}
+
+function displayUserInfo() {
+    const avatar = document.getElementById('userAvatar');
+    avatar.style.backgroundColor = currentMember.avatar_color;
+    avatar.textContent = currentMember.name.charAt(0);
+
+    document.getElementById('userName').textContent = currentMember.name;
+    document.getElementById('userRole').textContent = 
+        currentMember.role === 'owner' ? 'مالك المساحة' : 'عضو';
+}
+
+// ============= Load Data =============
+
+async function loadMembers() {
+    try {
+        const response = await fetch(`${API_URL}/workspaces/${workspace.id}/members`);
+        const result = await response.json();
+
+        if (result.success) {
+            allMembers = result.data;
+            displayMembers();
+            populateAssignSelect();
+        }
+    } catch (error) {
+        console.error('خطأ في جلب الأعضاء:', error);
+    }
+}
+
+async function loadTasks() {
+    try {
+        let url = `${API_URL}/workspaces/${workspace.id}/tasks`;
+        
+        if (currentFilter && currentFilter !== 'all') {
+            url += `?status=${currentFilter}`;
+        }
+
+        const response = await fetch(url);
+        const result = await response.json();
+
+        if (result.success) {
+            allTasks = result.data;
+            displayKanbanBoard();
+        }
+    } catch (error) {
+        console.error('خطأ في جلب المهام:', error);
+    }
+}
+
+async function loadStats() {
+    try {
+        const response = await fetch(`${API_URL}/workspaces/${workspace.id}/stats`);
+        const result = await response.json();
+
+        if (result.success) {
+            document.getElementById('statTodo').textContent = result.data.todo || 0;
+            document.getElementById('statInProgress').textContent = result.data.in_progress || 0;
+            document.getElementById('statInReview').textContent = result.data.in_review || 0;
+            document.getElementById('statDone').textContent = result.data.done || 0;
+        }
+    } catch (error) {
+        console.error('خطأ في جلب الإحصائيات:', error);
+    }
+}
+
+// ============= Display Functions =============
+
+function displayMembers() {
+    const container = document.getElementById('membersList');
+    
+    if (allMembers.length === 0) {
+        container.innerHTML = '<div class="empty-state">لا يوجد أعضاء</div>';
+        return;
+    }
+
+    container.innerHTML = allMembers.map(member => `
+        <div class="member-item">
+            <div class="member-avatar" style="background-color: ${member.avatar_color}">
+                ${member.name.charAt(0)}
+            </div>
+            <div>
+                <div style="font-weight: bold; font-size: 0.9rem;">${member.name}</div>
+                <div style="font-size: 0.75rem; color: #999;">
+                    ${member.role === 'owner' ? 'مالك' : 'عضو'}
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function populateAssignSelect() {
+    const select = document.getElementById('taskAssignedTo');
+    
+    const options = allMembers.map(member => 
+        `<option value="${member.id}">${member.name}</option>`
+    ).join('');
+    
+    select.innerHTML = '<option value="">لم يتم التعيين</option>' + options;
+}
+
+function displayKanbanBoard() {
+    const container = document.getElementById('kanbanBoard');
+    
+    const columns = [
+        { id: 'todo', title: '⏳ قيد الانتظار', status: 'todo' },
+        { id: 'in_progress', title: '🔄 جاري العمل', status: 'in_progress' },
+        { id: 'in_review', title: '👀 قيد المراجعة', status: 'in_review' },
+        { id: 'done', title: '✅ مكتمل', status: 'done' }
+    ];
+
+    container.innerHTML = columns.map(column => {
+        const tasks = allTasks.filter(task => task.status === column.status);
+        
+        return `
+            <div class="kanban-column">
+                <div class="column-header">
+                    <span class="column-title">${column.title}</span>
+                    <span class="column-count">${tasks.length}</span>
+                </div>
+                ${tasks.length === 0 ? 
+                    '<div class="empty-state">لا توجد مهام</div>' :
+                    tasks.map(task => renderTaskCard(task)).join('')
+                }
+            </div>
+        `;
+    }).join('');
+}
+
+function renderTaskCard(task) {
+    const priorityClass = `priority-${task.priority}`;
+    const priorityText = {
+        'low': 'منخفضة',
+        'medium': 'متوسطة',
+        'high': 'عالية'
+    }[task.priority];
+
+    return `
+        <div class="task-card" onclick="openTaskDetails(${task.id})">
+            <div class="task-title">${task.title}</div>
+            ${task.description ? 
+                `<div class="task-description">${task.description}</div>` : 
+                ''
+            }
+            <div class="task-meta">
+                <div class="task-assigned">
+                    ${task.assigned_to ? `
+                        <div class="task-assigned-avatar" style="background-color: ${task.assigned_to_color}">
+                            ${task.assigned_to_name.charAt(0)}
+                        </div>
+                        <span>${task.assigned_to_name}</span>
+                    ` : '<span>غير مسند</span>'}
+                </div>
+                <div class="priority-badge ${priorityClass}">
+                    ${priorityText}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// ============= Task Operations =============
+
+async function addTask(taskData) {
+    try {
+        const response = await fetch(`${API_URL}/workspaces/${workspace.id}/tasks`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ...taskData,
+                created_by: currentMember.id
+            })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            showToast('تم إضافة المهمة بنجاح', 'success');
+            closeAddTaskModal();
+            await loadTasks();
+            await loadStats();
+        } else {
+            showToast(result.error, 'error');
+        }
+    } catch (error) {
+        console.error('خطأ في إضافة المهمة:', error);
+        showToast('حدث خطأ في إضافة المهمة', 'error');
+    }
+}
+
+async function updateTaskStatus(taskId, newStatus) {
+    try {
+        const response = await fetch(`${API_URL}/workspaces/${workspace.id}/tasks/${taskId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            showToast('تم تحديث حالة المهمة', 'success');
+            await loadTasks();
+            await loadStats();
+        }
+    } catch (error) {
+        console.error('خطأ في تحديث المهمة:', error);
+    }
+}
+
+function openTaskDetails(taskId) {
+    // TODO: فتح modal لتفاصيل المهمة مع التعليقات
+    const task = allTasks.find(t => t.id === taskId);
+    if (!task) return;
+
+    // عرض خيارات سريعة
+    const statusOptions = [
+        { value: 'todo', label: '⏳ قيد الانتظار' },
+        { value: 'in_progress', label: '🔄 جاري العمل' },
+        { value: 'in_review', label: '👀 قيد المراجعة' },
+        { value: 'done', label: '✅ مكتمل' }
+    ];
+
+    const newStatus = prompt(`المهمة: ${task.title}\n\nاختر الحالة الجديدة:\n${statusOptions.map((o, i) => `${i+1}. ${o.label}`).join('\n')}`);
+    
+    if (newStatus) {
+        const statusIndex = parseInt(newStatus) - 1;
+        if (statusIndex >= 0 && statusIndex < statusOptions.length) {
+            updateTaskStatus(taskId, statusOptions[statusIndex].value);
+        }
+    }
+}
+
+// ============= Modal Functions =============
+
+function openAddTaskModal() {
+    document.getElementById('addTaskModal').classList.add('active');
+}
+
+function closeAddTaskModal() {
+    document.getElementById('addTaskModal').classList.remove('active');
+    document.getElementById('addTaskForm').reset();
+}
+
+// ============= Event Listeners =============
+
+function setupEventListeners() {
+    // Add Task Form
+    document.getElementById('addTaskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const taskData = {
+            title: document.getElementById('taskTitle').value,
+            description: document.getElementById('taskDescription').value,
+            assigned_to: document.getElementById('taskAssignedTo').value || null,
+            priority: document.getElementById('taskPriority').value
+        };
+
+        addTask(taskData);
+    });
+
+    // Filter Buttons
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.dataset.filter;
+            loadTasks();
+        });
+    });
+
+    // Close modal on outside click
+    document.getElementById('addTaskModal').addEventListener('click', (e) => {
+        if (e.target.id === 'addTaskModal') {
+            closeAddTaskModal();
+        }
+    });
+}
+
+// ============= Utilities =============
+
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: ${type === 'success' ? '#27ae60' : '#e74c3c'};
+        color: white;
+        padding: 15px 25px;
+        border-radius: 8px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        z-index: 10000;
+        animation: slideDown 0.3s ease;
+    `;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
+}
+
+// Auto refresh every 30 seconds
+setInterval(() => {
+    loadTasks();
+    loadStats();
+}, 30000);
