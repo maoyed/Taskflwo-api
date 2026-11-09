@@ -37,19 +37,19 @@ async function init() {
         // Minimum skeleton display time for smooth transition
         await new Promise(resolve => setTimeout(resolve, 800));
 
-        // Display workspace and user info
-        displayWorkspaceInfo();
-        displayUserInfo();
-
-        // Load data
+        // Load data first
         await Promise.all([
             loadMembers(),
             loadTasks(),
             loadStats()
         ]);
 
-        // Hide skeleton and show app
+        // Hide skeleton and show app FIRST
         hideSkeleton();
+
+        // THEN display workspace and user info (after mainApp is visible)
+        displayWorkspaceInfo();
+        displayUserInfo();
 
         // Setup event listeners
         setupModalListeners();
@@ -120,19 +120,28 @@ async function authFetch(url, options = {}) {
 // 📊 Display Functions
 // ============================================
 function displayWorkspaceInfo() {
-    document.getElementById('workspaceName').textContent = workspace.name;
-    document.getElementById('workspaceCode').textContent = workspace.code;
-    document.getElementById('codeText').textContent = workspace.code;
+    const workspaceNameEl = document.getElementById('workspaceName');
+    const workspaceCodeEl = document.getElementById('workspaceCode');
+    const codeTextEl = document.getElementById('codeText');
+
+    if (workspaceNameEl) workspaceNameEl.textContent = workspace.name;
+    if (workspaceCodeEl) workspaceCodeEl.textContent = workspace.code;
+    if (codeTextEl) codeTextEl.textContent = workspace.code;
 }
 
 function displayUserInfo() {
+    const userAvatarEl = document.getElementById('userAvatar');
+    const userNameEl = document.getElementById('userName');
+    
+    if (!userAvatarEl || !userNameEl) return;
+
     const initial = currentMember.name.charAt(0).toUpperCase();
     const colors = ['#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
     const color = colors[Math.floor(Math.random() * colors.length)];
     
-    document.getElementById('userAvatar').textContent = initial;
-    document.getElementById('userAvatar').style.background = color;
-    document.getElementById('userName').textContent = currentMember.name;
+    userAvatarEl.textContent = initial;
+    userAvatarEl.style.background = color;
+    userNameEl.textContent = currentMember.name;
 }
 
 function displayMembers() {
