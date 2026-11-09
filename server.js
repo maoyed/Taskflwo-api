@@ -624,10 +624,30 @@ app.get('/api/workspaces/:code', optionalAuth, async (req, res) => {
   try {
     const { code } = req.params;
 
-    const result = await pool.query(
-      'SELECT * FROM workspaces WHERE code = $1',
-      [code]
-    );
+    // التحقق إذا كان المعامل رقم (ID) أو نص (code)
+    const isNumeric = /^\d+$/.test(code);
+    
+    let result;
+    if (isNumeric) {
+      // إذا كان رقم، ابحث بالـ ID (يحتاج authentication)
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          error: 'يجب تسجيل الدخول للوصول لهذه المساحة'
+        });
+      }
+      
+      result = await pool.query(
+        'SELECT * FROM workspaces WHERE id = $1',
+        [parseInt(code)]
+      );
+    } else {
+      // إذا كان نص، ابحث بالـ code
+      result = await pool.query(
+        'SELECT * FROM workspaces WHERE code = $1',
+        [code]
+      );
+    }
 
     if (result.rows.length === 0) {
       return res.status(404).json({
