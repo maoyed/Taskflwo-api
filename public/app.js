@@ -1,5 +1,7 @@
 /**
- * 🚀 نظام إدارة المهام - Frontend Logic
+ * ============================================
+ * 🚀 TaskFlow - Modern Task Management
+ * ============================================
  */
 
 const API_URL = window.location.origin + '/api';
@@ -7,13 +9,61 @@ let workspace = null;
 let currentMember = null;
 let allTasks = [];
 let allMembers = [];
-let currentFilter = 'all';
 
-// ============= Helper Functions =============
+// ============================================
+// 🎯 Initialization
+// ============================================
+document.addEventListener('DOMContentLoaded', init);
 
-/**
- * دالة مساعدة لإرسال الطلبات مع Token
- */
+async function init() {
+    try {
+        // Get data from localStorage
+        const workspaceData = JSON.parse(localStorage.getItem('workspace'));
+        const memberData = JSON.parse(localStorage.getItem('member'));
+        const token = localStorage.getItem('token');
+
+        if (!workspaceData || !memberData || !token) {
+            console.error('❌ Missing authentication data');
+            window.location.href = '/login.html';
+            return;
+        }
+
+        workspace = workspaceData;
+        currentMember = memberData;
+
+        // Display workspace and user info
+        displayWorkspaceInfo();
+        displayUserInfo();
+
+        // Load data
+        await Promise.all([
+            loadMembers(),
+            loadTasks(),
+            loadStats()
+        ]);
+
+        // Hide loading overlay
+        document.getElementById('loadingOverlay').classList.add('hide');
+
+        // Setup event listeners
+        setupModalListeners();
+        
+        // Auto refresh every 30 seconds
+        setInterval(() => {
+            loadTasks();
+            loadStats();
+        }, 30000);
+
+    } catch (error) {
+        console.error('❌ Initialization error:', error);
+        alert('حدث خطأ في تحميل البيانات. سيتم توجيهك لصفحة تسجيل الدخول.');
+        window.location.href = '/login.html';
+    }
+}
+
+// ============================================
+// 🔐 Auth Helper
+// ============================================
 function getAuthHeaders() {
     const token = localStorage.getItem('token');
     return {
@@ -22,243 +72,78 @@ function getAuthHeaders() {
     };
 }
 
-/**
- * Fetch مع المصادقة
- */
 async function authFetch(url, options = {}) {
-    const token = localStorage.getItem('token');
-    
-    console.log('📡 authFetch:', url);
-    console.log('🔑 Token:', token ? token.substring(0, 20) + '...' : 'مفقود');
-    
-    const headers = {
-        ...getAuthHeaders(),
-        ...(options.headers || {})
-    };
-    
-    try {
-        const response = await fetch(url, {
-            ...options,
-            headers
-        });
-        
-        console.log('📥 Response:', response.status, response.statusText);
-        
-        // إذا 401، ارجع لصفحة Login
-        if (response.status === 401) {
-            console.error('❌ 401 Unauthorized - Token منتهي أو غير صحيح');
-            alert('انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً');
-            localStorage.clear();
-            window.location.href = '/login.html';
-            return null;
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            ...getAuthHeaders(),
+            ...(options.headers || {})
         }
-        
-        return response;
-    } catch (error) {
-        console.error('❌ خطأ في الاتصال:', error);
-        throw error;
+    });
+
+    if (response.status === 401) {
+        console.error('❌ 401 Unauthorized');
+        alert('انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً');
+        localStorage.clear();
+        window.location.href = '/login.html';
+        return null;
     }
+
+    return response;
 }
 
-// ============= Initialize =============
-
-document.addEventListener('DOMContentLoaded', init);
-
-async function init() {
-    try {
-        // جلب معلومات المساحة من localStorage
-        const workspaceData = JSON.parse(localStorage.getItem('workspace'));
-        const memberData = JSON.parse(localStorage.getItem('member'));
-        const token = localStorage.getItem('token');
-
-        console.log('Workspace:', workspaceData);
-        console.log('Member:', memberData);
-        console.log('Token:', token ? 'موجود' : 'مفقود');
-
-        if (!workspaceData || !memberData || !token) {
-            console.error('بيانات المساحة أو العضو أو Token مفقودة');
-            alert('لم يتم العثور على بيانات تسجيل الدخول. سيتم توجيهك لصفحة تسجيل الدخول.');
-            window.location.href = '/login.html';
-            return;
-        }
-
-        workspace = workspaceData;
-        currentMember = memberData;
-
-        // عرض معلومات المستخدم والمساحة
-        displayWorkspaceInfo();
-        displayUserInfo();
-
-        // جلب البيانات
-        await Promise.all([
-            loadMembers(),
-            loadTasks(),
-            loadStats()
-        ]);
-
-        // إعداد المستمعين
-        setupEventListeners();
-        
-        console.log('✅ تم تحميل الصفحة بنجاح');
-    } catch (error) {
-        console.error('❌ خطأ في تهيئة الصفحة:', error);
-        alert('حدث خطأ في تحميل الصفحة: ' + error.message);
-    }
-}
-
-// ============= Display Functions =============
-
+// ============================================
+// 📊 Display Functions
+// ============================================
 function displayWorkspaceInfo() {
     document.getElementById('workspaceName').textContent = workspace.name;
-    document.getElementById('workspaceCode').textContent = `الكود: ${workspace.code}`;
+    document.getElementById('workspaceCode').textContent = workspace.code;
 }
 
 function displayUserInfo() {
-    const avatar = document.getElementById('userAvatar');
-    avatar.style.backgroundColor = currentMember.avatar_color;
-    avatar.textContent = currentMember.name.charAt(0);
-
+    const initial = currentMember.name.charAt(0).toUpperCase();
+    const colors = ['#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    
+    document.getElementById('userAvatar').textContent = initial;
+    document.getElementById('userAvatar').style.background = color;
     document.getElementById('userName').textContent = currentMember.name;
-    document.getElementById('userRole').textContent = 
-        currentMember.role === 'owner' ? 'مالك المساحة' : 'عضو';
-}
-
-// ============= Load Data =============
-
-async function loadMembers() {
-    try {
-        const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/members`);
-        if (!response) return;
-        const result = await response.json();
-
-        if (result.success) {
-            allMembers = result.data;
-            displayMembers();
-            populateAssignSelect();
-        }
-    } catch (error) {
-        console.error('خطأ في جلب الأعضاء:', error);
-    }
-}
-
-async function loadTasks() {
-    try {
-        // إضافة loading state
-        const kanbanBoard = document.getElementById('kanbanBoard');
-        kanbanBoard.innerHTML = `
-            <div style="grid-column: 1 / -1; text-align: center; padding: 60px;">
-                <div class="loading" style="width: 50px; height: 50px; border-width: 5px;"></div>
-                <p style="margin-top: 20px; color: #6b7280; font-size: 1.1rem;">جاري تحميل المهام...</p>
-            </div>
-        `;
-        
-        let url = `${API_URL}/workspaces/${workspace.id}/tasks`;
-        
-        if (currentFilter && currentFilter !== 'all') {
-            url += `?status=${currentFilter}`;
-        }
-
-        const response = await authFetch(url);
-        if (!response) return;
-        const result = await response.json();
-
-        if (result.success) {
-            allTasks = result.data;
-            displayKanbanBoard();
-        }
-    } catch (error) {
-        console.error('خطأ في جلب المهام:', error);
-        showToast('خطأ في تحميل المهام', 'error');
-    }
-}
-
-async function loadStats() {
-    try {
-        const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/stats`);
-        if (!response) return;
-        const result = await response.json();
-
-        if (result.success) {
-            document.getElementById('statTodo').textContent = result.data.todo || 0;
-            document.getElementById('statInProgress').textContent = result.data.in_progress || 0;
-            document.getElementById('statInReview').textContent = result.data.in_review || 0;
-            document.getElementById('statDone').textContent = result.data.done || 0;
-        }
-    } catch (error) {
-        console.error('خطأ في جلب الإحصائيات:', error);
-    }
-}
-
-// ============= Display Functions =============
-
-function displayMembers() {
-    const container = document.getElementById('membersList');
-    
-    console.log('📋 عرض الأعضاء:', allMembers);
-    
-    if (!allMembers || allMembers.length === 0) {
-        container.innerHTML = '<div class="empty-state">لا يوجد أعضاء</div>';
-        return;
-    }
-
-    container.innerHTML = allMembers.map(member => {
-        console.log('👤 عضو:', member);
-        return `
-            <div class="member-item">
-                <div class="member-avatar" style="background-color: ${member.avatar_color || '#667eea'}">
-                    ${(member.name || 'U').charAt(0).toUpperCase()}
-                </div>
-                <div>
-                    <div style="font-weight: bold; font-size: 0.9rem;">${member.name || 'بدون اسم'}</div>
-                    <div style="font-size: 0.75rem; color: #999;">
-                        ${member.role === 'owner' ? 'مالك' : 'عضو'}
-                    </div>
-                </div>
-            </div>
-        `;
-    }).join('');
-}
-
-function populateAssignSelect() {
-    const select = document.getElementById('taskAssignedTo');
-    
-    const options = allMembers.map(member => 
-        `<option value="${member.id}">${member.name}</option>`
-    ).join('');
-    
-    select.innerHTML = '<option value="">لم يتم التعيين</option>' + options;
 }
 
 function displayKanbanBoard() {
     const container = document.getElementById('kanbanBoard');
     
     const columns = [
-        { id: 'todo', title: '⏳ قيد الانتظار', status: 'todo' },
-        { id: 'in_progress', title: '🔄 جاري العمل', status: 'in_progress' },
-        { id: 'in_review', title: '👀 قيد المراجعة', status: 'in_review' },
-        { id: 'done', title: '✅ مكتمل', status: 'done' }
+        { id: 'todo', title: '⏳ قيد الانتظار', status: 'todo', icon: 'todo' },
+        { id: 'in_progress', title: '🔄 جاري العمل', status: 'in_progress', icon: 'progress' },
+        { id: 'in_review', title: '👀 قيد المراجعة', status: 'in_review', icon: 'review' },
+        { id: 'done', title: '✅ مكتمل', status: 'done', icon: 'done' }
     ];
 
     container.innerHTML = columns.map(column => {
         const tasks = allTasks.filter(task => task.status === column.status);
         
         return `
-            <div class="kanban-column" data-status="${column.status}">
+            <div class="kanban-column">
                 <div class="column-header">
-                    <span class="column-title">${column.title}</span>
-                    <span class="column-count">${tasks.length}</span>
+                    <div class="column-title">
+                        <div class="column-icon ${column.icon}">${column.title.split(' ')[0]}</div>
+                        <span>${column.title.split(' ').slice(1).join(' ')}</span>
+                    </div>
+                    <div class="column-count">${tasks.length}</div>
                 </div>
-                ${tasks.length === 0 ? 
-                    '<div class="empty-state">لا توجد مهام</div>' :
-                    tasks.map(task => renderTaskCard(task)).join('')
-                }
+                <div class="column-tasks">
+                    ${tasks.length === 0 ? 
+                        '<div class="empty-state">لا توجد مهام</div>' :
+                        tasks.map(task => renderTaskCard(task)).join('')
+                    }
+                </div>
             </div>
         `;
     }).join('');
 }
 
 function renderTaskCard(task) {
-    const priorityClass = `priority-${task.priority}`;
     const priorityText = {
         'low': 'منخفضة',
         'medium': 'متوسطة',
@@ -266,59 +151,192 @@ function renderTaskCard(task) {
     }[task.priority];
 
     return `
-        <div class="task-card" onclick="openTaskDetails(${task.id})" 
-             draggable="true" 
-             ondragstart="handleDragStart(event, ${task.id})"
-             ondragend="handleDragEnd(event)">
-            <div class="task-title">${task.title}</div>
+        <div class="task-card priority-${task.priority}" onclick="openTaskDetails(${task.id})" draggable="true">
+            <div class="task-title">${escapeHtml(task.title)}</div>
             ${task.description ? 
-                `<div class="task-description">${task.description}</div>` : 
+                `<div class="task-description">${escapeHtml(task.description)}</div>` : 
                 ''
             }
-            <div class="task-meta">
-                <div class="task-assigned">
+            <div class="task-footer">
+                <div class="task-assignee">
                     ${task.assigned_to ? `
-                        <div class="task-assigned-avatar" style="background-color: ${task.assigned_to_color}">
-                            ${task.assigned_to_name.charAt(0)}
+                        <div class="assignee-avatar" style="background: ${task.assigned_to_color}">
+                            ${task.assigned_to_name.charAt(0).toUpperCase()}
                         </div>
-                        <span>${task.assigned_to_name}</span>
-                    ` : '<span>غير مسند</span>'}
+                        <span class="assignee-name">${escapeHtml(task.assigned_to_name)}</span>
+                    ` : '<span class="assignee-name" style="color: var(--text-disabled)">غير مسندة</span>'}
                 </div>
-                <div class="priority-badge ${priorityClass}">
-                    ${priorityText}
-                </div>
+                <div class="task-priority ${task.priority}">${priorityText}</div>
             </div>
         </div>
     `;
 }
 
-// ============= Task Operations =============
+// ============================================
+// 📡 Data Loading
+// ============================================
+async function loadMembers() {
+    try {
+        const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/members`);
+        if (!response) return;
+        
+        const result = await response.json();
+        if (result.success) {
+            allMembers = result.data;
+            populateAssignSelect();
+        }
+    } catch (error) {
+        console.error('❌ Error loading members:', error);
+    }
+}
 
-async function addTask(taskData) {
+async function loadTasks() {
+    try {
+        const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/tasks`);
+        if (!response) return;
+        
+        const result = await response.json();
+        if (result.success) {
+            allTasks = result.data;
+            displayKanbanBoard();
+        }
+    } catch (error) {
+        console.error('❌ Error loading tasks:', error);
+    }
+}
+
+async function loadStats() {
+    try {
+        const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/stats`);
+        if (!response) return;
+        
+        const result = await response.json();
+        if (result.success) {
+            document.getElementById('statTodo').textContent = result.data.todo || 0;
+            document.getElementById('statInProgress').textContent = result.data.in_progress || 0;
+            document.getElementById('statInReview').textContent = result.data.in_review || 0;
+            document.getElementById('statDone').textContent = result.data.done || 0;
+        }
+    } catch (error) {
+        console.error('❌ Error loading stats:', error);
+    }
+}
+
+// ============================================
+// 📝 New Task Modal
+// ============================================
+function openNewTaskModal() {
+    document.getElementById('newTaskModal').classList.add('active');
+}
+
+function closeNewTaskModal() {
+    document.getElementById('newTaskModal').classList.remove('active');
+    document.getElementById('newTaskForm').reset();
+}
+
+async function submitNewTask() {
+    const title = document.getElementById('taskTitle').value;
+    const description = document.getElementById('taskDescription').value;
+    const assignedTo = document.getElementById('taskAssignedTo').value || null;
+    const priority = document.getElementById('taskPriority').value;
+
+    if (!title.trim()) {
+        alert('⚠️ يرجى إدخال عنوان المهمة');
+        return;
+    }
+
     try {
         const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/tasks`, {
             method: 'POST',
             body: JSON.stringify({
-                ...taskData,
+                title,
+                description,
+                assigned_to: assignedTo,
+                priority,
                 created_by: currentMember.id
             })
         });
+
         if (!response) return;
 
         const result = await response.json();
-
         if (result.success) {
-            showToast('تم إضافة المهمة بنجاح', 'success');
-            closeAddTaskModal();
+            showToast('✅ تم إضافة المهمة بنجاح', 'success');
+            closeNewTaskModal();
             await loadTasks();
             await loadStats();
         } else {
-            showToast(result.error, 'error');
+            alert('❌ ' + (result.error || 'فشل إضافة المهمة'));
         }
     } catch (error) {
-        console.error('خطأ في إضافة المهمة:', error);
-        showToast('حدث خطأ في إضافة المهمة', 'error');
+        console.error('❌ Error creating task:', error);
+        alert('❌ خطأ في إضافة المهمة');
     }
+}
+
+// ============================================
+// 📋 Task Details Modal
+// ============================================
+function openTaskDetails(taskId) {
+    const task = allTasks.find(t => t.id === taskId);
+    if (!task) return;
+
+    const priorityText = {
+        'low': '🟢 منخفضة',
+        'medium': '🟡 متوسطة',
+        'high': '🔴 عالية'
+    }[task.priority];
+
+    const statusOptions = [
+        { value: 'todo', label: '⏳ قيد الانتظار' },
+        { value: 'in_progress', label: '🔄 جاري العمل' },
+        { value: 'in_review', label: '👀 قيد المراجعة' },
+        { value: 'done', label: '✅ مكتمل' }
+    ];
+
+    document.getElementById('taskDetailsTitle').textContent = task.title;
+    document.getElementById('taskDetailsBody').innerHTML = `
+        <div class="form-group">
+            <label>الوصف</label>
+            <p style="padding: 12px; background: var(--bg-primary); border-radius: var(--radius-md); margin: 0; color: var(--text-secondary);">
+                ${task.description || 'لا يوجد وصف'}
+            </p>
+        </div>
+        <div class="form-group">
+            <label>الحالة</label>
+            <select id="taskStatus" class="form-control" onchange="updateTaskStatus(${task.id}, this.value)">
+                ${statusOptions.map(opt => 
+                    `<option value="${opt.value}" ${task.status === opt.value ? 'selected' : ''}>${opt.label}</option>`
+                ).join('')}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>مسندة إلى</label>
+            <p style="padding: 12px; background: var(--bg-primary); border-radius: var(--radius-md); margin: 0; color: var(--text-secondary);">
+                ${task.assigned_to ? 
+                    `<span style="display: flex; align-items: center; gap: 8px;">
+                        <div class="assignee-avatar" style="background: ${task.assigned_to_color}">
+                            ${task.assigned_to_name.charAt(0).toUpperCase()}
+                        </div>
+                        ${escapeHtml(task.assigned_to_name)}
+                    </span>` : 
+                    'غير مسندة'
+                }
+            </p>
+        </div>
+        <div class="form-group">
+            <label>الأولوية</label>
+            <p style="padding: 12px; background: var(--bg-primary); border-radius: var(--radius-md); margin: 0;">
+                <span class="task-priority ${task.priority}">${priorityText}</span>
+            </p>
+        </div>
+    `;
+
+    document.getElementById('taskDetailsModal').classList.add('active');
+}
+
+function closeTaskDetailsModal() {
+    document.getElementById('taskDetailsModal').classList.remove('active');
 }
 
 async function updateTaskStatus(taskId, newStatus) {
@@ -327,237 +345,110 @@ async function updateTaskStatus(taskId, newStatus) {
             method: 'PUT',
             body: JSON.stringify({ status: newStatus })
         });
+
         if (!response) return;
 
         const result = await response.json();
-
         if (result.success) {
-            showToast('تم تحديث حالة المهمة', 'success');
+            showToast('✅ تم تحديث حالة المهمة', 'success');
+            closeTaskDetailsModal();
             await loadTasks();
             await loadStats();
+        } else {
+            alert('❌ ' + (result.error || 'فشل تحديث المهمة'));
         }
     } catch (error) {
-        console.error('خطأ في تحديث المهمة:', error);
+        console.error('❌ Error updating task:', error);
+        alert('❌ خطأ في تحديث المهمة');
     }
 }
 
-let currentTaskId = null;
-
-function openTaskDetails(taskId) {
-    const task = allTasks.find(t => t.id === taskId);
-    if (!task) return;
-
-    currentTaskId = taskId;
-
-    // ملء البيانات
-    document.getElementById('taskDetailsTitle').textContent = task.title;
-    document.getElementById('taskDetailsDescription').textContent = task.description || 'لا يوجد وصف';
-    document.getElementById('taskDetailsStatus').value = task.status;
-    
-    // الأولوية
-    const priorityText = {
-        'low': 'منخفضة 🟢',
-        'medium': 'متوسطة 🟡',
-        'high': 'عالية 🔴'
-    }[task.priority];
-    const priorityClass = `priority-${task.priority}`;
-    document.getElementById('taskDetailsPriority').innerHTML = 
-        `<span class="priority-badge ${priorityClass}">${priorityText}</span>`;
-    
-    // المسندة إلى
-    const assignedText = task.assigned_to ? 
-        `<div style="display: flex; align-items: center; gap: 10px;">
-            <div class="task-assigned-avatar" style="background-color: ${task.assigned_to_color}">
-                ${task.assigned_to_name.charAt(0)}
-            </div>
-            <span>${task.assigned_to_name}</span>
-        </div>` : 
-        'غير مسندة';
-    document.getElementById('taskDetailsAssigned').innerHTML = assignedText;
-
-    // فتح Modal
-    document.getElementById('taskDetailsModal').classList.add('active');
+// ============================================
+// 🔧 Utility Functions
+// ============================================
+function populateAssignSelect() {
+    const select = document.getElementById('taskAssignedTo');
+    const options = allMembers.map(member => 
+        `<option value="${member.id}">${escapeHtml(member.name)}</option>`
+    ).join('');
+    select.innerHTML = '<option value="">لم يتم التعيين</option>' + options;
 }
 
-function closeTaskDetailsModal() {
-    document.getElementById('taskDetailsModal').classList.remove('active');
-    currentTaskId = null;
-}
-
-async function updateTaskStatusFromModal() {
-    if (!currentTaskId) return;
-    
-    const newStatus = document.getElementById('taskDetailsStatus').value;
-    await updateTaskStatus(currentTaskId, newStatus);
-    
-    // إغلاق Modal
-    closeTaskDetailsModal();
-}
-
-// ============= Modal Functions =============
-
-function openAddTaskModal() {
-    document.getElementById('addTaskModal').classList.add('active');
-}
-
-function closeAddTaskModal() {
-    document.getElementById('addTaskModal').classList.remove('active');
-    document.getElementById('addTaskForm').reset();
-}
-
-// ============= Event Listeners =============
-
-function setupEventListeners() {
-    // Add Task Form
-    document.getElementById('addTaskForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-
-        const taskData = {
-            title: document.getElementById('taskTitle').value,
-            description: document.getElementById('taskDescription').value,
-            assigned_to: document.getElementById('taskAssignedTo').value || null,
-            priority: document.getElementById('taskPriority').value
-        };
-
-        addTask(taskData);
-    });
-
-    // Filter Buttons
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            currentFilter = btn.dataset.filter;
-            loadTasks();
-        });
-    });
-
-    // Close modal on outside click
-    document.getElementById('addTaskModal').addEventListener('click', (e) => {
-        if (e.target.id === 'addTaskModal') {
-            closeAddTaskModal();
-        }
-    });
-
-    // Close task details modal on outside click
-    document.getElementById('taskDetailsModal').addEventListener('click', (e) => {
-        if (e.target.id === 'taskDetailsModal') {
-            closeTaskDetailsModal();
-        }
+function copyWorkspaceCode() {
+    const code = workspace.code;
+    navigator.clipboard.writeText(code).then(() => {
+        showToast('✅ تم نسخ الكود: ' + code, 'success');
+    }).catch(() => {
+        prompt('كود المساحة:', code);
     });
 }
-
-// ============= Utilities =============
 
 function logout() {
-    // تأكيد الخروج
     if (confirm('هل تريد تسجيل الخروج؟')) {
-        // مسح جميع البيانات من localStorage
-        localStorage.removeItem('token');
-        localStorage.removeItem('workspace');
-        localStorage.removeItem('member');
-        
-        // عرض رسالة
-        showToast('تم تسجيل الخروج بنجاح', 'success');
-        
-        // الانتقال لصفحة Login بعد ثانية
+        localStorage.clear();
+        showToast('✅ تم تسجيل الخروج بنجاح', 'success');
         setTimeout(() => {
             window.location.href = '/login.html';
         }, 1000);
     }
 }
 
-function showToast(message, type = 'success') {
-    // إزالة أي toast قديم
-    const oldToast = document.querySelector('.toast');
-    if (oldToast) oldToast.remove();
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
 
-    // إنشاء toast جديد
+function showToast(message, type = 'success') {
+    // Create toast element
     const toast = document.createElement('div');
-    toast.className = `toast ${type}`;
-    
-    // أيقونة حسب النوع
-    const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
-    
-    toast.innerHTML = `
-        <span style="font-size: 1.5rem;">${icon}</span>
-        <span style="font-weight: 500;">${message}</span>
+    toast.style.cssText = `
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(50%);
+        background: var(--surface-elevated);
+        border: 1px solid var(--border-color);
+        color: var(--text-primary);
+        padding: 16px 24px;
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-xl);
+        z-index: 10000;
+        font-size: 14px;
+        font-weight: 500;
+        animation: slideUp 0.3s ease;
     `;
-    
+    toast.textContent = message;
     document.body.appendChild(toast);
-    
-    // إظهار Toast
-    setTimeout(() => toast.classList.add('show'), 10);
-    
-    // إخفاء وإزالة Toast
+
     setTimeout(() => {
-        toast.classList.remove('show');
-        setTimeout(() => toast.remove(), 400);
+        toast.style.animation = 'fadeOut 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
     }, 3000);
 }
 
-// Smooth scrolling للنظام
-document.documentElement.style.scrollBehavior = 'smooth';
+// ============================================
+// 🎪 Modal Event Listeners
+// ============================================
+function setupModalListeners() {
+    // Close modals when clicking outside
+    document.getElementById('newTaskModal').addEventListener('click', (e) => {
+        if (e.target.id === 'newTaskModal') {
+            closeNewTaskModal();
+        }
+    });
 
-// Auto refresh every 30 seconds
-setInterval(() => {
-    loadTasks();
-    loadStats();
-}, 30000);
+    document.getElementById('taskDetailsModal').addEventListener('click', (e) => {
+        if (e.target.id === 'taskDetailsModal') {
+            closeTaskDetailsModal();
+        }
+    });
 
-// ============= Drag & Drop Functions =============
-
-let draggedTaskId = null;
-
-function handleDragStart(event, taskId) {
-    draggedTaskId = taskId;
-    event.target.classList.add('dragging');
-    event.dataTransfer.effectAllowed = 'move';
-}
-
-function handleDragEnd(event) {
-    event.target.classList.remove('dragging');
-    
-    // إزالة drag-over من جميع الأعمدة
-    document.querySelectorAll('.kanban-column').forEach(col => {
-        col.classList.remove('drag-over');
+    // Submit form on Enter
+    document.getElementById('newTaskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        submitNewTask();
     });
 }
 
-// إضافة event listeners للأعمدة
-function setupDragAndDrop() {
-    const columns = document.querySelectorAll('.kanban-column');
-    
-    columns.forEach(column => {
-        column.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
-            column.classList.add('drag-over');
-        });
-        
-        column.addEventListener('dragleave', (e) => {
-            if (e.target === column) {
-                column.classList.remove('drag-over');
-            }
-        });
-        
-        column.addEventListener('drop', async (e) => {
-            e.preventDefault();
-            column.classList.remove('drag-over');
-            
-            if (draggedTaskId) {
-                const newStatus = column.getAttribute('data-status');
-                await updateTaskStatus(draggedTaskId, newStatus);
-                draggedTaskId = null;
-            }
-        });
-    });
-}
-
-// تحديث displayKanbanBoard لتضمين drag & drop
-const originalDisplayKanbanBoard = displayKanbanBoard;
-displayKanbanBoard = function() {
-    originalDisplayKanbanBoard.apply(this, arguments);
-    // إعداد drag & drop بعد رسم الـ board
-    setTimeout(setupDragAndDrop, 100);
-};
+console.log('✅ TaskFlow initialized successfully');

@@ -3,8 +3,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مرحباً - نظام إدارة المهام</title>
+    <title>Workspace - نظام إدارة المهام للمبرمجين</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
     <style>
+        /* ============================================
+           🎨 Modern Dark Theme - Variables
+           ============================================ */
+        :root {
+            /* Colors - Dark Slate Theme */
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --bg-hover: #475569;
+            
+            /* Surface Colors */
+            --surface-base: #1e293b;
+            --surface-elevated: #334155;
+            --surface-overlay: rgba(15, 23, 42, 0.95);
+            
+            /* Text Colors */
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-tertiary: #94a3b8;
+            --text-disabled: #64748b;
+            
+            /* Accent Colors */
+            --accent-primary: #8b5cf6;
+            --accent-primary-hover: #7c3aed;
+            --accent-secondary: #06b6d4;
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-danger: #ef4444;
+            
+            /* Border & Divider */
+            --border-color: #334155;
+            --border-hover: #475569;
+            --divider: rgba(148, 163, 184, 0.1);
+            
+            /* Shadows */
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
+            
+            /* Spacing */
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            
+            /* Fonts */
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+        }
+
+        /* ============================================
+           🎯 Base Styles
+           ============================================ */
         * {
             margin: 0;
             padding: 0;
@@ -12,139 +72,386 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: var(--font-sans);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
             min-height: 100vh;
+            direction: rtl;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ============================================
+           🌟 Hero Section
+           ============================================ */
+        .hero-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 0;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            overflow: hidden;
+        }
+
+        .hero-bg::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
+            animation: pulse 15s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.3; }
+            50% { transform: scale(1.2) rotate(180deg); opacity: 0.5; }
+        }
+
+        .grid-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(var(--divider) 1px, transparent 1px),
+                linear-gradient(90deg, var(--divider) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.3;
+        }
+
+        /* ============================================
+           📦 Container & Layout
+           ============================================ */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+        }
+
+        /* ============================================
+           🎯 Header
+           ============================================ */
+        .header {
+            text-align: center;
+            padding: 40px 0;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: var(--radius-md);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
-            direction: rtl;
+            font-size: 24px;
+            box-shadow: var(--shadow-lg);
         }
 
-        .container {
+        .logo-text {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header h1 {
+            font-size: 42px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 18px;
+            color: var(--text-tertiary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* ============================================
+           🎴 Cards Grid
+           ============================================ */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 24px;
             max-width: 1200px;
+            margin: 0 auto;
             width: 100%;
         }
 
-        .hero {
-            text-align: center;
-            margin-bottom: 40px;
-        }
-
-        .hero h1 {
-            color: white;
-            font-size: 3rem;
-            margin-bottom: 15px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
-        }
-
-        .hero p {
-            color: rgba(255,255,255,0.9);
-            font-size: 1.2rem;
-        }
-
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 25px;
-        }
-
         .card {
-            background: white;
-            border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            transition: transform 0.3s;
+            background: var(--surface-base);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 32px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-md);
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            opacity: 0;
+            transition: opacity 0.3s ease;
         }
 
         .card:hover {
-            transform: translateY(-5px);
+            transform: translateY(-4px);
+            border-color: var(--border-hover);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .card:hover::before {
+            opacity: 1;
         }
 
         .card-icon {
-            font-size: 4rem;
+            width: 56px;
+            height: 56px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
             margin-bottom: 20px;
+            background: var(--surface-elevated);
+            border: 1px solid var(--border-color);
         }
 
         .card h2 {
-            color: #333;
+            font-size: 22px;
+            font-weight: 700;
             margin-bottom: 10px;
-            font-size: 1.5rem;
+            color: var(--text-primary);
         }
 
         .card p {
-            color: #666;
-            margin-bottom: 20px;
-            line-height: 1.6;
-            font-size: 0.9rem;
+            font-size: 14px;
+            color: var(--text-tertiary);
+            margin-bottom: 24px;
+            line-height: 1.7;
         }
 
+        /* ============================================
+           📝 Form Elements
+           ============================================ */
         .form-group {
-            margin-bottom: 15px;
+            margin-bottom: 20px;
         }
 
         .form-group label {
             display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
             margin-bottom: 8px;
-            font-weight: bold;
-            color: #333;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-wrapper {
+            position: relative;
         }
 
         .form-group input {
             width: 100%;
-            padding: 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 10px;
-            font-size: 1rem;
-            transition: border-color 0.3s;
+            padding: 12px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 15px;
+            font-family: var(--font-sans);
+            transition: all 0.3s ease;
+            outline: none;
         }
 
         .form-group input:focus {
-            outline: none;
-            border-color: #667eea;
+            border-color: var(--accent-primary);
+            background: var(--bg-primary);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
         }
 
+        .form-group input::placeholder {
+            color: var(--text-disabled);
+        }
+
+        .form-group input.monospace {
+            font-family: var(--font-mono);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .input-hint {
+            font-size: 12px;
+            color: var(--text-disabled);
+            margin-top: 6px;
+            display: block;
+        }
+
+        /* ============================================
+           🔘 Buttons
+           ============================================ */
         .btn {
             width: 100%;
-            padding: 15px;
+            padding: 14px 24px;
             border: none;
-            border-radius: 10px;
-            font-size: 1.1rem;
-            font-weight: bold;
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            font-family: var(--font-sans);
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-primary-hover));
             color: white;
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
         }
 
         .btn-primary:hover {
             transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+            box-shadow: 0 8px 20px rgba(139, 92, 246, 0.4);
         }
 
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* ============================================
+           ⚠️ Error & Loading States
+           ============================================ */
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: var(--accent-danger);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            margin-bottom: 20px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .error-message.show {
+            display: flex;
+        }
+
+        .loading-state {
+            display: none;
+            text-align: center;
+            padding: 16px;
+            color: var(--text-tertiary);
+            font-size: 14px;
+        }
+
+        .loading-state.show {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ============================================
+           🎯 Features Section
+           ============================================ */
         .features {
+            background: var(--surface-base);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 40px;
             margin-top: 40px;
-            background: white;
-            border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            box-shadow: var(--shadow-md);
         }
 
         .features h3 {
+            font-size: 20px;
+            font-weight: 700;
             text-align: center;
-            color: #333;
-            margin-bottom: 30px;
-            font-size: 1.5rem;
+            margin-bottom: 32px;
+            color: var(--text-primary);
         }
 
         .features-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 32px;
         }
 
         .feature-item {
@@ -152,155 +459,225 @@
         }
 
         .feature-icon {
-            font-size: 2.5rem;
-            margin-bottom: 10px;
+            font-size: 36px;
+            margin-bottom: 12px;
+            filter: grayscale(0.3);
         }
 
         .feature-text {
-            color: #666;
-            font-size: 0.9rem;
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* ============================================
+           📱 Responsive Design
+           ============================================ */
+        @media (max-width: 1200px) {
+            .cards-grid {
+                grid-template-columns: 1fr;
+                max-width: 480px;
+            }
         }
 
         @media (max-width: 768px) {
-            .hero h1 {
-                font-size: 2rem;
+            .header h1 {
+                font-size: 32px;
             }
 
-            .cards {
-                grid-template-columns: 1fr;
+            .header p {
+                font-size: 16px;
+            }
+
+            .card {
+                padding: 24px;
             }
 
             .features-grid {
                 grid-template-columns: repeat(2, 1fr);
+                gap: 24px;
             }
         }
 
-        @media (max-width: 1100px) {
-            .cards {
-                grid-template-columns: 1fr;
+        /* ============================================
+           🎬 Animations
+           ============================================ */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
             }
         }
 
-        .loading {
-            display: none;
-            text-align: center;
-            margin-top: 20px;
-            color: #667eea;
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
-        .error {
-            background: #fee;
-            color: #c00;
-            padding: 10px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            display: none;
-        }
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="hero">
-            <h1>🚀 نظام إدارة المهام للفرق</h1>
-            <p>نظّم مهامك البرمجية مع فريقك بكفاءة وسهولة</p>
-        </div>
+    <!-- Background -->
+    <div class="hero-bg">
+        <div class="grid-overlay"></div>
+    </div>
 
-        <div class="cards">
-            <!-- إنشاء مساحة جديدة -->
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">⚡</div>
+                <div class="logo-text">TaskFlow</div>
+            </div>
+            <h1>منصة إدارة المهام للمبرمجين</h1>
+            <p>نظّم مشاريعك وتعاون مع فريقك باحترافية وسهولة</p>
+        </header>
+
+        <!-- Cards Grid -->
+        <div class="cards-grid">
+            <!-- Create Workspace Card -->
             <div class="card">
                 <div class="card-icon">✨</div>
                 <h2>إنشاء مساحة جديدة</h2>
-                <p>ابدأ مساحة عمل جديدة لفريقك واحصل على كود خاص للانضمام</p>
+                <p>ابدأ workspace خاص بفريقك واحصل على كود مشاركة فريد</p>
 
-                <div class="error" id="createError"></div>
+                <div class="error-message" id="createError">
+                    <span>⚠️</span>
+                    <span id="createErrorText"></span>
+                </div>
 
                 <form id="createForm">
                     <div class="form-group">
                         <label>اسم الفريق *</label>
-                        <input type="text" id="createTeamName" placeholder="مثلاً: فريق التطوير" required>
+                        <input type="text" id="createTeamName" placeholder="مثال: فريق التطوير الأساسي" required>
                     </div>
+
                     <div class="form-group">
-                        <label>اسمك *</label>
-                        <input type="text" id="createUserName" placeholder="اسمك الكامل" required>
+                        <label>اسمك الكامل *</label>
+                        <input type="text" id="createUserName" placeholder="أحمد محمد" required>
                     </div>
+
                     <div class="form-group">
                         <label>البريد الإلكتروني *</label>
-                        <input type="email" id="createUserEmail" placeholder="email@example.com" required>
+                        <input type="email" id="createUserEmail" placeholder="ahmed@company.com" required>
                     </div>
+
                     <div class="form-group">
                         <label>كلمة المرور *</label>
-                        <input type="password" id="createPassword" placeholder="8+ أحرف، حرف كبير، صغير، رقم" required>
-                        <small style="color: #999; font-size: 0.85rem;">يجب أن تحتوي على حرف كبير (A-Z)، حرف صغير (a-z)، ورقم</small>
+                        <input type="password" id="createPassword" placeholder="••••••••" required>
+                        <span class="input-hint">8 أحرف كحد أدنى، حرف كبير + صغير + رقم</span>
                     </div>
-                    <button type="submit" class="btn btn-primary">🎯 إنشاء المساحة</button>
+
+                    <button type="submit" class="btn btn-primary">
+                        🚀 إنشاء المساحة الآن
+                    </button>
                 </form>
 
-                <div class="loading" id="createLoading">جاري الإنشاء...</div>
+                <div class="loading-state" id="createLoading">
+                    <span class="spinner"></span>
+                    جاري إنشاء المساحة...
+                </div>
             </div>
 
-            <!-- الانضمام لمساحة موجودة -->
+            <!-- Join Workspace Card -->
             <div class="card">
                 <div class="card-icon">🔗</div>
-                <h2>الانضمام لمساحة</h2>
-                <p>انضم إلى فريقك باستخدام كود المساحة الخاص بهم</p>
+                <h2>الانضمام لمساحة موجودة</h2>
+                <p>انضم إلى فريقك باستخدام كود المساحة المشترك</p>
 
-                <div class="error" id="joinError"></div>
+                <div class="error-message" id="joinError">
+                    <span>⚠️</span>
+                    <span id="joinErrorText"></span>
+                </div>
 
                 <form id="joinForm">
                     <div class="form-group">
                         <label>كود المساحة *</label>
-                        <input type="text" id="joinCode" placeholder="TEAM-XXXXXXXX" required style="text-transform: uppercase;">
+                        <input type="text" id="joinCode" class="monospace" placeholder="TEAM-XXXXXXXX" required>
                     </div>
+
                     <div class="form-group">
-                        <label>اسمك *</label>
-                        <input type="text" id="joinUserName" placeholder="اسمك الكامل" required>
+                        <label>اسمك الكامل *</label>
+                        <input type="text" id="joinUserName" placeholder="أحمد محمد" required>
                     </div>
+
                     <div class="form-group">
                         <label>البريد الإلكتروني *</label>
-                        <input type="email" id="joinUserEmail" placeholder="email@example.com" required>
+                        <input type="email" id="joinUserEmail" placeholder="ahmed@company.com" required>
                     </div>
+
                     <div class="form-group">
                         <label>كلمة المرور *</label>
-                        <input type="password" id="joinPassword" placeholder="8+ أحرف" required>
-                        <small style="color: #999; font-size: 0.85rem;">يجب أن تحتوي على حرف كبير، حرف صغير، ورقم</small>
+                        <input type="password" id="joinPassword" placeholder="••••••••" required>
+                        <span class="input-hint">نفس متطلبات كلمة المرور السابقة</span>
                     </div>
-                    <button type="submit" class="btn btn-primary">🚪 الانضمام</button>
+
+                    <button type="submit" class="btn btn-primary">
+                        🚪 الانضمام للفريق
+                    </button>
                 </form>
 
-                <div class="loading" id="joinLoading">جاري التحقق...</div>
+                <div class="loading-state" id="joinLoading">
+                    <span class="spinner"></span>
+                    جاري التحقق...
+                </div>
             </div>
 
-            <!-- تسجيل الدخول للعودة -->
+            <!-- Login Card -->
             <div class="card">
                 <div class="card-icon">🔓</div>
                 <h2>تسجيل الدخول</h2>
-                <p>عودة إلى مساحة العمل الخاصة بك</p>
+                <p>عودة إلى workspace الخاص بك</p>
 
-                <div class="error" id="loginError"></div>
+                <div class="error-message" id="loginError">
+                    <span>⚠️</span>
+                    <span id="loginErrorText"></span>
+                </div>
 
                 <form id="loginForm">
                     <div class="form-group">
                         <label>البريد الإلكتروني *</label>
-                        <input type="email" id="loginEmail" placeholder="email@example.com" required>
+                        <input type="email" id="loginEmail" placeholder="ahmed@company.com" required>
                     </div>
+
                     <div class="form-group">
                         <label>كلمة المرور *</label>
-                        <input type="password" id="loginPassword" placeholder="كلمة المرور" required>
+                        <input type="password" id="loginPassword" placeholder="••••••••" required>
                     </div>
-                    <button type="submit" class="btn btn-primary">🚀 دخول</button>
+
+                    <button type="submit" class="btn btn-primary">
+                        🚀 دخول
+                    </button>
                 </form>
 
-                <div class="loading" id="loginLoading">جاري تسجيل الدخول...</div>
+                <div class="loading-state" id="loginLoading">
+                    <span class="spinner"></span>
+                    جاري تسجيل الدخول...
+                </div>
             </div>
         </div>
 
-        <!-- Features -->
+        <!-- Features Section -->
         <div class="features">
-            <h3>✨ مميزات النظام</h3>
+            <h3>✨ مميزات المنصة</h3>
             <div class="features-grid">
                 <div class="feature-item">
                     <div class="feature-icon">🏢</div>
-                    <div class="feature-text">مساحات معزولة</div>
+                    <div class="feature-text">Workspaces معزولة</div>
                 </div>
                 <div class="feature-item">
                     <div class="feature-icon">👥</div>
@@ -308,11 +685,19 @@
                 </div>
                 <div class="feature-item">
                     <div class="feature-icon">📋</div>
-                    <div class="feature-text">لوحة كانبان</div>
+                    <div class="feature-text">Kanban Board</div>
                 </div>
                 <div class="feature-item">
                     <div class="feature-icon">💬</div>
-                    <div class="feature-text">التعليقات</div>
+                    <div class="feature-text">تعليقات فورية</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🔔</div>
+                    <div class="feature-text">إشعارات ذكية</div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">📊</div>
+                    <div class="feature-text">تحليلات مفصلة</div>
                 </div>
             </div>
         </div>
@@ -321,7 +706,9 @@
     <script>
         const API_URL = window.location.origin + '/api';
 
-        // إنشاء مساحة جديدة
+        // ===========================================
+        // Create Workspace Handler
+        // ===========================================
         document.getElementById('createForm').addEventListener('submit', async (e) => {
             e.preventDefault();
 
@@ -330,8 +717,8 @@
             const userEmail = document.getElementById('createUserEmail').value;
             const password = document.getElementById('createPassword').value;
 
-            document.getElementById('createLoading').style.display = 'block';
-            document.getElementById('createError').style.display = 'none';
+            showLoading('create');
+            hideError('create');
 
             try {
                 const response = await fetch(`${API_URL}/workspaces`, {
@@ -348,42 +735,41 @@
                 const result = await response.json();
 
                 if (result.success) {
-                    // حفظ البيانات
-                    localStorage.setItem('workspace', JSON.stringify(result.data.workspace));
-                    localStorage.setItem('member', JSON.stringify(result.data.owner));
-                    localStorage.setItem('token', result.data.token);
+                    const workspace = result.data.workspace;
+                    const owner = result.data.owner;
+                    const token = result.data.token;
 
-                    // عرض رسالة النجاح
-                    alert(`🎉 تم إنشاء المساحة بنجاح!\n\nكود المساحة: ${result.data.workspace.code}\n\nشارك هذا الكود مع فريقك`);
+                    localStorage.setItem('workspace', JSON.stringify(workspace));
+                    localStorage.setItem('member', JSON.stringify(owner));
+                    localStorage.setItem('token', token);
 
-                    // الانتقال للتطبيق
+                    alert(`✅ تم إنشاء المساحة بنجاح!\n\nكود المساحة: ${workspace.code}\n\nسيتم تحويلك الآن...`);
                     window.location.href = '/app.html';
                 } else {
-                    document.getElementById('createError').textContent = result.error;
-                    document.getElementById('createError').style.display = 'block';
+                    showError('create', result.error || 'فشل إنشاء المساحة');
                 }
             } catch (error) {
-                document.getElementById('createError').textContent = 'حدث خطأ في الاتصال: ' + error.message;
-                document.getElementById('createError').style.display = 'block';
+                showError('create', 'خطأ في الاتصال بالخادم');
             } finally {
-                document.getElementById('createLoading').style.display = 'none';
+                hideLoading('create');
             }
         });
 
-        // الانضمام لمساحة
+        // ===========================================
+        // Join Workspace Handler
+        // ===========================================
         document.getElementById('joinForm').addEventListener('submit', async (e) => {
             e.preventDefault();
 
-            const code = document.getElementById('joinCode').value.trim().toUpperCase();
+            const code = document.getElementById('joinCode').value.toUpperCase();
             const userName = document.getElementById('joinUserName').value;
             const userEmail = document.getElementById('joinUserEmail').value;
             const password = document.getElementById('joinPassword').value;
 
-            document.getElementById('joinLoading').style.display = 'block';
-            document.getElementById('joinError').style.display = 'none';
+            showLoading('join');
+            hideError('join');
 
             try {
-                // التحقق من وجود المساحة
                 const workspaceResponse = await fetch(`${API_URL}/workspaces/${code}`);
                 const workspaceResult = await workspaceResponse.json();
 
@@ -393,7 +779,6 @@
 
                 const workspace = workspaceResult.data;
 
-                // التسجيل في المساحة
                 const registerResponse = await fetch(`${API_URL}/auth/register`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -408,50 +793,39 @@
                 const registerResult = await registerResponse.json();
 
                 if (registerResult.success) {
-                    // حفظ البيانات
                     localStorage.setItem('workspace', JSON.stringify(workspace));
                     localStorage.setItem('member', JSON.stringify(registerResult.data.member));
                     localStorage.setItem('token', registerResult.data.token);
 
-                    alert(`🎉 تم الانضمام بنجاح!\n\nمرحباً بك في: ${workspace.name}`);
-
-                    // الانتقال للتطبيق
+                    alert(`✅ تم الانضمام بنجاح!\n\nمرحباً بك في: ${workspace.name}`);
                     window.location.href = '/app.html';
                 } else {
-                    throw new Error(registerResult.error);
+                    showError('join', registerResult.error || 'فشل الانضمام');
                 }
             } catch (error) {
-                document.getElementById('joinError').textContent = error.message;
-                document.getElementById('joinError').style.display = 'block';
+                showError('join', error.message || 'خطأ في الاتصال بالخادم');
             } finally {
-                document.getElementById('joinLoading').style.display = 'none';
+                hideLoading('join');
             }
         });
 
-        // تحويل كود المساحة للأحرف الكبيرة تلقائياً
-        document.getElementById('joinCode').addEventListener('input', (e) => {
-            e.target.value = e.target.value.toUpperCase();
-        });
-
-        // تسجيل الدخول (Login)
+        // ===========================================
+        // Login Handler
+        // ===========================================
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
 
             const email = document.getElementById('loginEmail').value;
             const password = document.getElementById('loginPassword').value;
 
-            document.getElementById('loginLoading').style.display = 'block';
-            document.getElementById('loginError').style.display = 'none';
+            showLoading('login');
+            hideError('login');
 
             try {
-                // تسجيل الدخول
                 const response = await fetch(`${API_URL}/auth/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        email: email,
-                        password: password
-                    })
+                    body: JSON.stringify({ email, password })
                 });
 
                 const result = await response.json();
@@ -460,37 +834,60 @@
                     const member = result.data.member;
                     const token = result.data.token;
 
-                    // جلب معلومات المساحة
                     const workspaceResponse = await fetch(`${API_URL}/workspaces/${member.workspace_id}`, {
-                        headers: {
-                            'Authorization': `Bearer ${token}`
-                        }
+                        headers: { 'Authorization': `Bearer ${token}` }
                     });
                     const workspaceResult = await workspaceResponse.json();
 
                     if (workspaceResult.success) {
-                        // حفظ البيانات
                         localStorage.setItem('workspace', JSON.stringify(workspaceResult.data));
                         localStorage.setItem('member', JSON.stringify(member));
                         localStorage.setItem('token', token);
 
-                        alert(`🎉 مرحباً بعودتك ${member.name}!\n\nمساحة العمل: ${workspaceResult.data.name}`);
-
-                        // الانتقال للتطبيق
                         window.location.href = '/app.html';
                     } else {
-                        throw new Error('فشل في جلب معلومات المساحة');
+                        showError('login', 'فشل في جلب معلومات المساحة');
                     }
                 } else {
-                    throw new Error(result.error || 'فشل تسجيل الدخول');
+                    showError('login', result.error || 'فشل تسجيل الدخول');
                 }
             } catch (error) {
-                document.getElementById('loginError').textContent = error.message;
-                document.getElementById('loginError').style.display = 'block';
+                showError('login', 'خطأ في الاتصال بالخادم');
             } finally {
-                document.getElementById('loginLoading').style.display = 'none';
+                hideLoading('login');
             }
         });
+
+        // ===========================================
+        // Auto-uppercase for workspace code
+        // ===========================================
+        document.getElementById('joinCode').addEventListener('input', (e) => {
+            e.target.value = e.target.value.toUpperCase();
+        });
+
+        // ===========================================
+        // Helper Functions
+        // ===========================================
+        function showLoading(form) {
+            document.getElementById(`${form}Loading`).classList.add('show');
+            document.querySelector(`#${form}Form button`).disabled = true;
+        }
+
+        function hideLoading(form) {
+            document.getElementById(`${form}Loading`).classList.remove('show');
+            document.querySelector(`#${form}Form button`).disabled = false;
+        }
+
+        function showError(form, message) {
+            const errorEl = document.getElementById(`${form}Error`);
+            const errorTextEl = document.getElementById(`${form}ErrorText`);
+            errorTextEl.textContent = message;
+            errorEl.classList.add('show');
+        }
+
+        function hideError(form) {
+            document.getElementById(`${form}Error`).classList.remove('show');
+        }
     </script>
 </body>
 </html>
