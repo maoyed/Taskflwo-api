@@ -23,7 +23,7 @@
         }
 
         .container {
-            max-width: 900px;
+            max-width: 1200px;
             width: 100%;
         }
 
@@ -46,14 +46,14 @@
 
         .cards {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 30px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
         }
 
         .card {
             background: white;
             border-radius: 20px;
-            padding: 40px;
+            padding: 30px;
             box-shadow: 0 20px 60px rgba(0,0,0,0.3);
             transition: transform 0.3s;
         }
@@ -69,18 +69,19 @@
 
         .card h2 {
             color: #333;
-            margin-bottom: 15px;
-            font-size: 1.8rem;
+            margin-bottom: 10px;
+            font-size: 1.5rem;
         }
 
         .card p {
             color: #666;
-            margin-bottom: 25px;
+            margin-bottom: 20px;
             line-height: 1.6;
+            font-size: 0.9rem;
         }
 
         .form-group {
-            margin-bottom: 20px;
+            margin-bottom: 15px;
         }
 
         .form-group label {
@@ -174,6 +175,12 @@
             }
         }
 
+        @media (max-width: 1100px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .loading {
             display: none;
             text-align: center;
@@ -261,6 +268,29 @@
                 </form>
 
                 <div class="loading" id="joinLoading">جاري التحقق...</div>
+            </div>
+
+            <!-- تسجيل الدخول للعودة -->
+            <div class="card">
+                <div class="card-icon">🔓</div>
+                <h2>تسجيل الدخول</h2>
+                <p>عودة إلى مساحة العمل الخاصة بك</p>
+
+                <div class="error" id="loginError"></div>
+
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label>البريد الإلكتروني *</label>
+                        <input type="email" id="loginEmail" placeholder="email@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label>كلمة المرور *</label>
+                        <input type="password" id="loginPassword" placeholder="كلمة المرور" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">🚀 دخول</button>
+                </form>
+
+                <div class="loading" id="loginLoading">جاري تسجيل الدخول...</div>
             </div>
         </div>
 
@@ -401,6 +431,65 @@
         // تحويل كود المساحة للأحرف الكبيرة تلقائياً
         document.getElementById('joinCode').addEventListener('input', (e) => {
             e.target.value = e.target.value.toUpperCase();
+        });
+
+        // تسجيل الدخول (Login)
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            document.getElementById('loginLoading').style.display = 'block';
+            document.getElementById('loginError').style.display = 'none';
+
+            try {
+                // تسجيل الدخول
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    const member = result.data.member;
+                    const token = result.data.token;
+
+                    // جلب معلومات المساحة
+                    const workspaceResponse = await fetch(`${API_URL}/workspaces/${member.workspace_id}`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+                    const workspaceResult = await workspaceResponse.json();
+
+                    if (workspaceResult.success) {
+                        // حفظ البيانات
+                        localStorage.setItem('workspace', JSON.stringify(workspaceResult.data));
+                        localStorage.setItem('member', JSON.stringify(member));
+                        localStorage.setItem('token', token);
+
+                        alert(`🎉 مرحباً بعودتك ${member.name}!\n\nمساحة العمل: ${workspaceResult.data.name}`);
+
+                        // الانتقال للتطبيق
+                        window.location.href = '/app.html';
+                    } else {
+                        throw new Error('فشل في جلب معلومات المساحة');
+                    }
+                } else {
+                    throw new Error(result.error || 'فشل تسجيل الدخول');
+                }
+            } catch (error) {
+                document.getElementById('loginError').textContent = error.message;
+                document.getElementById('loginError').style.display = 'block';
+            } finally {
+                document.getElementById('loginLoading').style.display = 'none';
+            }
         });
     </script>
 </body>

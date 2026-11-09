@@ -449,6 +449,24 @@ function setupEventListeners() {
 
 // ============= Utilities =============
 
+function logout() {
+    // تأكيد الخروج
+    if (confirm('هل تريد تسجيل الخروج؟')) {
+        // مسح جميع البيانات من localStorage
+        localStorage.removeItem('token');
+        localStorage.removeItem('workspace');
+        localStorage.removeItem('member');
+        
+        // عرض رسالة
+        showToast('تم تسجيل الخروج بنجاح', 'success');
+        
+        // الانتقال لصفحة Login بعد ثانية
+        setTimeout(() => {
+            window.location.href = '/login.html';
+        }, 1000);
+    }
+}
+
 function showToast(message, type = 'success') {
     // إزالة أي toast قديم
     const oldToast = document.querySelector('.toast');
