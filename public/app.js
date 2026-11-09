@@ -251,14 +251,12 @@ async function addTask(taskData) {
     try {
         const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/tasks`, {
             method: 'POST',
-            body: JSON.stringify(taskData)
-        });
-        if (!response) return;
             body: JSON.stringify({
                 ...taskData,
                 created_by: currentMember.id
             })
         });
+        if (!response) return;
 
         const result = await response.json();
 
