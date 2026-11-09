@@ -310,8 +310,6 @@ async function updateTaskStatus(taskId, newStatus) {
             body: JSON.stringify({ status: newStatus })
         });
         if (!response) return;
-            body: JSON.stringify({ status: newStatus })
-        });
 
         const result = await response.json();
 
