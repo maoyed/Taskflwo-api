@@ -25,29 +25,16 @@ function isStrongPassword(password) {
 }
 
 /**
- * Middleware: التحقق من بيانات التسجيل
+ * Middleware: التحقق من البريد الإلكتروني
  */
-function validateRegistration(req, res, next) {
-  const { email, password, name } = req.body;
+function validateEmail(req, res, next) {
+  const { email, ownerEmail } = req.body;
+  const emailToCheck = email || ownerEmail;
   
-  const errors = [];
-  
-  if (!name || name.trim().length < 2) {
-    errors.push('الاسم يجب أن يكون على الأقل حرفين');
-  }
-  
-  if (!email || !isValidEmail(email)) {
-    errors.push('البريد الإلكتروني غير صالح');
-  }
-  
-  if (!password || !isStrongPassword(password)) {
-    errors.push('كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف كبير وصغير ورقم');
-  }
-  
-  if (errors.length > 0) {
+  if (emailToCheck && !isValidEmail(emailToCheck)) {
     return res.status(400).json({
       success: false,
-      errors
+      error: 'البريد الإلكتروني غير صالح'
     });
   }
   
@@ -55,15 +42,16 @@ function validateRegistration(req, res, next) {
 }
 
 /**
- * Middleware: التحقق من بيانات تسجيل الدخول
+ * Middleware: التحقق من كلمة المرور
  */
-function validateLogin(req, res, next) {
-  const { email, password } = req.body;
+function validatePassword(req, res, next) {
+  const { password, ownerPassword } = req.body;
+  const passwordToCheck = password || ownerPassword;
   
-  if (!email || !password) {
+  if (passwordToCheck && !isStrongPassword(passwordToCheck)) {
     return res.status(400).json({
       success: false,
-      error: 'البريد الإلكتروني وكلمة المرور مطلوبان'
+      error: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف كبير وصغير ورقم'
     });
   }
   
@@ -73,7 +61,7 @@ function validateLogin(req, res, next) {
 /**
  * Middleware: تنظيف النصوص من HTML/Script
  */
-function sanitizeInputs(req, res, next) {
+function sanitizeInput(req, res, next) {
   const sanitize = (str) => {
     if (typeof str !== 'string') return str;
     return str
@@ -94,10 +82,58 @@ function sanitizeInputs(req, res, next) {
   next();
 }
 
+/**
+ * Middleware: التحقق من اسم المساحة
+ */
+function validateWorkspaceName(req, res, next) {
+  const { name } = req.body;
+  
+  if (!name || name.trim().length < 2) {
+    return res.status(400).json({
+      success: false,
+      error: 'اسم المساحة يجب أن يكون على الأقل حرفين'
+    });
+  }
+  
+  if (name.length > 100) {
+    return res.status(400).json({
+      success: false,
+      error: 'اسم المساحة طويل جداً (الحد الأقصى 100 حرف)'
+    });
+  }
+  
+  next();
+}
+
+/**
+ * Middleware: التحقق من بيانات المهمة
+ */
+function validateTaskData(req, res, next) {
+  const { title, description } = req.body;
+  
+  if (title && title.length > 500) {
+    return res.status(400).json({
+      success: false,
+      error: 'عنوان المهمة طويل جداً (الحد الأقصى 500 حرف)'
+    });
+  }
+  
+  if (description && description.length > 5000) {
+    return res.status(400).json({
+      success: false,
+      error: 'وصف المهمة طويل جداً (الحد الأقصى 5000 حرف)'
+    });
+  }
+  
+  next();
+}
+
 module.exports = {
-  validateRegistration,
-  validateLogin,
-  sanitizeInputs,
+  validateEmail,
+  validatePassword,
+  sanitizeInput,
+  validateWorkspaceName,
+  validateTaskData,
   isValidEmail,
   isStrongPassword
 };
