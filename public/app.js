@@ -122,6 +122,7 @@ async function authFetch(url, options = {}) {
 function displayWorkspaceInfo() {
     document.getElementById('workspaceName').textContent = workspace.name;
     document.getElementById('workspaceCode').textContent = workspace.code;
+    document.getElementById('codeText').textContent = workspace.code;
 }
 
 function displayUserInfo() {
@@ -132,6 +133,37 @@ function displayUserInfo() {
     document.getElementById('userAvatar').textContent = initial;
     document.getElementById('userAvatar').style.background = color;
     document.getElementById('userName').textContent = currentMember.name;
+}
+
+function displayMembers() {
+    const container = document.getElementById('membersList');
+    const countEl = document.getElementById('membersCount');
+    
+    if (!allMembers || allMembers.length === 0) {
+        container.innerHTML = '<div style="text-align: center; color: var(--text-disabled); font-size: 13px; padding: 20px;">لا يوجد أعضاء</div>';
+        countEl.textContent = '0';
+        return;
+    }
+
+    countEl.textContent = allMembers.length;
+
+    container.innerHTML = allMembers.map(member => {
+        const initial = (member.name || 'U').charAt(0).toUpperCase();
+        const colors = ['#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        
+        return `
+            <div class="member-item">
+                <div class="member-avatar-small" style="background: ${color}">
+                    ${initial}
+                </div>
+                <div class="member-info">
+                    <div class="member-name">${escapeHtml(member.name || 'مستخدم')}</div>
+                    <div class="member-role ${member.role === 'owner' ? 'owner' : ''}">${member.role === 'owner' ? '👑 مالك' : 'عضو'}</div>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
 function displayKanbanBoard() {
@@ -175,7 +207,10 @@ function renderTaskCard(task) {
     }[task.priority];
 
     return `
-        <div class="task-card priority-${task.priority}" onclick="openTaskDetails(${task.id})" draggable="true">
+        <div class="task-card priority-${task.priority}" 
+             data-task-id="${task.id}"
+             draggable="true"
+             onclick="openTaskDetails(${task.id})">
             <div class="task-title">${escapeHtml(task.title)}</div>
             ${task.description ? 
                 `<div class="task-description">${escapeHtml(task.description)}</div>` : 
@@ -207,6 +242,7 @@ async function loadMembers() {
         const result = await response.json();
         if (result.success) {
             allMembers = result.data;
+            displayMembers();
             populateAssignSelect();
         }
     } catch (error) {
@@ -506,3 +542,121 @@ function setupModalListeners() {
 }
 
 console.log('✅ TaskFlow initialized successfully');
+
+// ============================================
+// 🎯 DRAG & DROP SYSTEM
+// ============================================
+
+let draggedTaskId = null;
+let draggedElement = null;
+
+function handleDragStart(event, taskId) {
+    draggedTaskId = taskId;
+    draggedElement = event.target;
+    
+    // Add dragging class
+    event.target.classList.add('dragging');
+    
+    // Set drag data
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/html', event.target.innerHTML);
+    
+    // Add visual feedback
+    event.target.style.opacity = '0.5';
+}
+
+function handleDragEnd(event) {
+    // Remove dragging class
+    event.target.classList.remove('dragging');
+    event.target.style.opacity = '1';
+    
+    // Remove drag-over from all columns
+    document.querySelectorAll('.kanban-column').forEach(col => {
+        col.classList.remove('drag-over');
+    });
+    
+    draggedTaskId = null;
+    draggedElement = null;
+}
+
+function setupDragAndDrop() {
+    const columns = document.querySelectorAll('.kanban-column');
+    
+    columns.forEach(column => {
+        // Allow drop
+        column.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            column.classList.add('drag-over');
+        });
+        
+        // Remove highlight
+        column.addEventListener('dragleave', (e) => {
+            if (e.target === column) {
+                column.classList.remove('drag-over');
+            }
+        });
+        
+        // Handle drop
+        column.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            column.classList.remove('drag-over');
+            
+            if (draggedTaskId) {
+                const newStatus = column.getAttribute('data-status');
+                const task = allTasks.find(t => t.id === draggedTaskId);
+                
+                if (task && task.status !== newStatus) {
+                    // Update task status
+                    await updateTaskStatusDrag(draggedTaskId, newStatus);
+                }
+            }
+        });
+    });
+    
+    // Setup task cards drag events
+    const taskCards = document.querySelectorAll('.task-card');
+    taskCards.forEach(card => {
+        card.addEventListener('dragstart', (e) => {
+            const taskId = parseInt(card.getAttribute('data-task-id'));
+            handleDragStart(e, taskId);
+        });
+        
+        card.addEventListener('dragend', handleDragEnd);
+    });
+}
+
+async function updateTaskStatusDrag(taskId, newStatus) {
+    try {
+        const response = await authFetch(`${API_URL}/workspaces/${workspace.id}/tasks/${taskId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ status: newStatus })
+        });
+
+        if (!response) return;
+
+        const result = await response.json();
+        if (result.success) {
+            showToast('success', 'تم النقل!', 'تغيرت حالة المهمة بنجاح');
+            await loadTasks();
+            await loadStats();
+        } else {
+            showToast('error', 'فشل النقل', result.error || 'تعذر تحديث المهمة');
+            await loadTasks(); // Reload to reset
+        }
+    } catch (error) {
+        console.error('❌ Error updating task:', error);
+        showToast('error', 'خطأ في النقل', 'تعذر الاتصال بالخادم');
+        await loadTasks(); // Reload to reset
+    }
+}
+
+// Update displayKanbanBoard to setup drag & drop
+const originalDisplayKanbanBoard = displayKanbanBoard;
+window.displayKanbanBoard = function() {
+    originalDisplayKanbanBoard.call(this);
+    // Setup drag & drop after rendering
+    setTimeout(() => setupDragAndDrop(), 100);
+};
+
+console.log('✨ TaskFlow with Drag & Drop initialized');

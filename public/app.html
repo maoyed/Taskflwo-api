@@ -405,7 +405,7 @@
         }
 
         /* =============================================
-           📋 MAIN CONTENT
+           📋 MAIN CONTENT WITH SIDEBAR
            ============================================= */
         
         .main-content {
@@ -413,6 +413,138 @@
             z-index: 1;
             padding: 28px;
             animation: fade-in 0.6s var(--ease-smooth) 0.3s both;
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 24px;
+        }
+
+        /* =============================================
+           👥 TEAM SIDEBAR
+           ============================================= */
+        
+        .team-sidebar {
+            background: var(--surface-glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+            animation: slide-right 0.5s var(--ease-smooth);
+        }
+
+        @keyframes slide-right {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .sidebar-section {
+            margin-bottom: 28px;
+        }
+
+        .sidebar-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .sidebar-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar-title .count {
+            background: var(--bg-tertiary);
+            color: var(--text-tertiary);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .member-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .member-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all var(--duration-normal) var(--ease-smooth);
+        }
+
+        .member-item:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--border-medium);
+            transform: translateX(-4px);
+        }
+
+        .member-avatar-small {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            flex-shrink: 0;
+            transition: all var(--duration-normal) var(--ease-elastic);
+        }
+
+        .member-item:hover .member-avatar-small {
+            transform: scale(1.15) rotate(-5deg);
+        }
+
+        .member-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .member-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .member-role {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .member-role.owner {
+            color: var(--accent-purple);
+        }
+
+        .board-wrapper {
+            flex: 1;
+            min-width: 0;
         }
 
         .content-header {
@@ -492,6 +624,12 @@
             transition: all var(--duration-normal) var(--ease-smooth);
             position: relative;
             overflow: hidden;
+        }
+
+        .kanban-column.drag-over {
+            border-color: var(--accent-purple);
+            background: rgba(139, 92, 246, 0.08);
+            box-shadow: 0 0 20px var(--accent-purple-glow);
         }
 
         .kanban-column::before {
@@ -586,11 +724,22 @@
             border: 1px solid var(--border-medium);
             border-radius: var(--radius-md);
             padding: 16px;
-            cursor: pointer;
+            cursor: move;
             transition: all var(--duration-normal) var(--ease-smooth);
             position: relative;
             overflow: hidden;
             animation: task-appear 0.4s var(--ease-smooth);
+        }
+
+        .task-card.dragging {
+            opacity: 0.5;
+            transform: rotate(3deg) scale(0.95);
+            cursor: grabbing;
+        }
+
+        .task-card.drag-over {
+            border-color: var(--accent-purple);
+            background: var(--surface-glow);
         }
 
         @keyframes task-appear {
@@ -918,7 +1067,22 @@
            📱 RESPONSIVE
            ============================================= */
         
+        @media (max-width: 1400px) {
+            .main-content {
+                grid-template-columns: 260px 1fr;
+            }
+        }
+
         @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .team-sidebar {
+                position: relative;
+                top: 0;
+            }
+
             .kanban-board {
                 grid-template-columns: repeat(2, 1fr);
             }
@@ -1222,16 +1386,32 @@
 
         <!-- Main Content -->
         <main class="main-content">
-            <div class="content-header">
-                <h2>لوحة المهام</h2>
-                <button class="btn-new-task" onclick="openNewTaskModal()">
-                    <span>➕</span>
-                    <span>مهمة جديدة</span>
-                </button>
-            </div>
+            <!-- Team Sidebar -->
+            <aside class="team-sidebar">
+                <div class="sidebar-section">
+                    <div class="sidebar-title">
+                        <span>👥 أعضاء الفريق</span>
+                        <span class="count" id="membersCount">0</span>
+                    </div>
+                    <div class="member-list" id="membersList">
+                        <!-- Will be populated by JavaScript -->
+                    </div>
+                </div>
+            </aside>
 
-            <!-- Kanban Board -->
-            <div class="kanban-board" id="kanbanBoard"></div>
+            <!-- Board Wrapper -->
+            <div class="board-wrapper">
+                <div class="content-header">
+                    <h2>لوحة المهام</h2>
+                    <button class="btn-new-task" onclick="openNewTaskModal()">
+                        <span>➕</span>
+                        <span>مهمة جديدة</span>
+                    </button>
+                </div>
+
+                <!-- Kanban Board -->
+                <div class="kanban-board" id="kanbanBoard"></div>
+            </div>
         </main>
     </div>
 
