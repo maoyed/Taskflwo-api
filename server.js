@@ -54,17 +54,28 @@ app.use(cors({
   credentials: true
 }));
 
-// Rate limiting
+// Rate limiting - إعدادات معدلة لتجنب 429 errors
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 دقيقة
-  max: 100, // حد أقصى 100 طلب لكل IP
-  message: 'تم تجاوز عدد الطلبات المسموح به، يرجى المحاولة لاحقاً'
+  max: 200, // حد أقصى 200 طلب لكل IP
+  message: { 
+    success: false, 
+    error: 'تم تجاوز عدد الطلبات المسموح به، يرجى المحاولة لاحقاً' 
+  },
+  standardHeaders: true,
+  legacyHeaders: false
 });
 
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5, // 5 محاولات تسجيل دخول فقط كل 15 دقيقة
-  message: 'تم تجاوز عدد محاولات تسجيل الدخول، يرجى المحاولة بعد 15 دقيقة'
+  windowMs: 5 * 60 * 1000, // 5 دقائق فقط
+  max: 20, // 20 محاولة كل 5 دقائق (بدلاً من 5 كل 15 دقيقة)
+  message: { 
+    success: false, 
+    error: 'تم تجاوز عدد محاولات تسجيل الدخول، يرجى المحاولة بعد قليل' 
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true // لا تحسب الطلبات الناجحة!
 });
 
 app.use('/api/', limiter);

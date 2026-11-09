@@ -1072,6 +1072,14 @@
                     body: JSON.stringify({ email, password })
                 });
 
+                // معالجة 429 Rate Limit
+                if (response.status === 429) {
+                    const errorData = await response.json().catch(() => ({}));
+                    showError('login', errorData.error || 'تم تجاوز عدد المحاولات، يرجى الانتظار قليلاً');
+                    setButtonLoading(button, false);
+                    return;
+                }
+
                 const result = await response.json();
 
                 if (result.success) {
