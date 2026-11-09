@@ -143,6 +143,15 @@ async function loadMembers() {
 
 async function loadTasks() {
     try {
+        // إضافة loading state
+        const kanbanBoard = document.getElementById('kanbanBoard');
+        kanbanBoard.innerHTML = `
+            <div style="grid-column: 1 / -1; text-align: center; padding: 60px;">
+                <div class="loading" style="width: 50px; height: 50px; border-width: 5px;"></div>
+                <p style="margin-top: 20px; color: #6b7280; font-size: 1.1rem;">جاري تحميل المهام...</p>
+            </div>
+        `;
+        
         let url = `${API_URL}/workspaces/${workspace.id}/tasks`;
         
         if (currentFilter && currentFilter !== 'all') {
@@ -159,6 +168,7 @@ async function loadTasks() {
         }
     } catch (error) {
         console.error('خطأ في جلب المهام:', error);
+        showToast('خطأ في تحميل المهام', 'error');
     }
 }
 
@@ -228,7 +238,7 @@ function displayKanbanBoard() {
         const tasks = allTasks.filter(task => task.status === column.status);
         
         return `
-            <div class="kanban-column">
+            <div class="kanban-column" data-status="${column.status}">
                 <div class="column-header">
                     <span class="column-title">${column.title}</span>
                     <span class="column-count">${tasks.length}</span>
@@ -251,7 +261,10 @@ function renderTaskCard(task) {
     }[task.priority];
 
     return `
-        <div class="task-card" onclick="openTaskDetails(${task.id})">
+        <div class="task-card" onclick="openTaskDetails(${task.id})" 
+             draggable="true" 
+             ondragstart="handleDragStart(event, ${task.id})"
+             ondragend="handleDragEnd(event)">
             <div class="task-title">${task.title}</div>
             ${task.description ? 
                 `<div class="task-description">${task.description}</div>` : 
@@ -395,30 +408,96 @@ function setupEventListeners() {
 // ============= Utilities =============
 
 function showToast(message, type = 'success') {
-    const toast = document.createElement('div');
-    toast.style.cssText = `
-        position: fixed;
-        top: 20px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: ${type === 'success' ? '#27ae60' : '#e74c3c'};
-        color: white;
-        padding: 15px 25px;
-        border-radius: 8px;
-        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-        z-index: 10000;
-        animation: slideDown 0.3s ease;
-    `;
-    toast.textContent = message;
-    document.body.appendChild(toast);
+    // إزالة أي toast قديم
+    const oldToast = document.querySelector('.toast');
+    if (oldToast) oldToast.remove();
 
+    // إنشاء toast جديد
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    
+    // أيقونة حسب النوع
+    const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+    
+    toast.innerHTML = `
+        <span style="font-size: 1.5rem;">${icon}</span>
+        <span style="font-weight: 500;">${message}</span>
+    `;
+    
+    document.body.appendChild(toast);
+    
+    // إظهار Toast
+    setTimeout(() => toast.classList.add('show'), 10);
+    
+    // إخفاء وإزالة Toast
     setTimeout(() => {
-        toast.remove();
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 400);
     }, 3000);
 }
+
+// Smooth scrolling للنظام
+document.documentElement.style.scrollBehavior = 'smooth';
 
 // Auto refresh every 30 seconds
 setInterval(() => {
     loadTasks();
     loadStats();
 }, 30000);
+
+// ============= Drag & Drop Functions =============
+
+let draggedTaskId = null;
+
+function handleDragStart(event, taskId) {
+    draggedTaskId = taskId;
+    event.target.classList.add('dragging');
+    event.dataTransfer.effectAllowed = 'move';
+}
+
+function handleDragEnd(event) {
+    event.target.classList.remove('dragging');
+    
+    // إزالة drag-over من جميع الأعمدة
+    document.querySelectorAll('.kanban-column').forEach(col => {
+        col.classList.remove('drag-over');
+    });
+}
+
+// إضافة event listeners للأعمدة
+function setupDragAndDrop() {
+    const columns = document.querySelectorAll('.kanban-column');
+    
+    columns.forEach(column => {
+        column.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            column.classList.add('drag-over');
+        });
+        
+        column.addEventListener('dragleave', (e) => {
+            if (e.target === column) {
+                column.classList.remove('drag-over');
+            }
+        });
+        
+        column.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            column.classList.remove('drag-over');
+            
+            if (draggedTaskId) {
+                const newStatus = column.getAttribute('data-status');
+                await updateTaskStatus(draggedTaskId, newStatus);
+                draggedTaskId = null;
+            }
+        });
+    });
+}
+
+// تحديث displayKanbanBoard لتضمين drag & drop
+const originalDisplayKanbanBoard = displayKanbanBoard;
+displayKanbanBoard = function() {
+    originalDisplayKanbanBoard.apply(this, arguments);
+    // إعداد drag & drop بعد رسم الـ board
+    setTimeout(setupDragAndDrop, 100);
+};
