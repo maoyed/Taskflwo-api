@@ -1,6 +1,6 @@
 /**
  * ============================================
- * 🚀 TaskFlow - Modern Task Management
+ * ⚡ TaskFlow - Advanced Animations
  * ============================================
  */
 
@@ -11,12 +11,15 @@ let allTasks = [];
 let allMembers = [];
 
 // ============================================
-// 🎯 Initialization
+// 🎯 Initialization with Skeleton
 // ============================================
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
     try {
+        // Show skeleton loader
+        showSkeleton();
+
         // Get data from localStorage
         const workspaceData = JSON.parse(localStorage.getItem('workspace'));
         const memberData = JSON.parse(localStorage.getItem('member'));
@@ -31,6 +34,9 @@ async function init() {
         workspace = workspaceData;
         currentMember = memberData;
 
+        // Minimum skeleton display time for smooth transition
+        await new Promise(resolve => setTimeout(resolve, 800));
+
         // Display workspace and user info
         displayWorkspaceInfo();
         displayUserInfo();
@@ -42,8 +48,8 @@ async function init() {
             loadStats()
         ]);
 
-        // Hide loading overlay
-        document.getElementById('loadingOverlay').classList.add('hide');
+        // Hide skeleton and show app
+        hideSkeleton();
 
         // Setup event listeners
         setupModalListeners();
@@ -54,11 +60,29 @@ async function init() {
             loadStats();
         }, 30000);
 
+        // Show welcome toast
+        showToast('success', 'مرحباً بعودتك!', `تم تحميل ${allTasks.length} مهمة`);
+
     } catch (error) {
         console.error('❌ Initialization error:', error);
-        alert('حدث خطأ في تحميل البيانات. سيتم توجيهك لصفحة تسجيل الدخول.');
-        window.location.href = '/login.html';
+        showToast('error', 'خطأ في التحميل', 'سيتم توجيهك لصفحة تسجيل الدخول');
+        setTimeout(() => {
+            window.location.href = '/login.html';
+        }, 2000);
     }
+}
+
+// ============================================
+// 🎬 Skeleton Loader Functions
+// ============================================
+function showSkeleton() {
+    document.getElementById('skeletonLoader').style.display = 'block';
+    document.getElementById('mainApp').style.display = 'none';
+}
+
+function hideSkeleton() {
+    document.getElementById('skeletonLoader').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
 }
 
 // ============================================
@@ -124,7 +148,7 @@ function displayKanbanBoard() {
         const tasks = allTasks.filter(task => task.status === column.status);
         
         return `
-            <div class="kanban-column">
+            <div class="kanban-column" data-status="${column.status}">
                 <div class="column-header">
                     <div class="column-title">
                         <div class="column-icon ${column.icon}">${column.title.split(' ')[0]}</div>
@@ -261,16 +285,16 @@ async function submitNewTask() {
 
         const result = await response.json();
         if (result.success) {
-            showToast('✅ تم إضافة المهمة بنجاح', 'success');
+            showToast('success', 'نجحت العملية!', 'تم إضافة المهمة بنجاح');
             closeNewTaskModal();
             await loadTasks();
             await loadStats();
         } else {
-            alert('❌ ' + (result.error || 'فشل إضافة المهمة'));
+            showToast('error', 'فشلت العملية', result.error || 'فشل إضافة المهمة');
         }
     } catch (error) {
         console.error('❌ Error creating task:', error);
-        alert('❌ خطأ في إضافة المهمة');
+        showToast('error', 'خطأ في الإضافة', 'تعذر الاتصال بالخادم');
     }
 }
 
@@ -350,16 +374,16 @@ async function updateTaskStatus(taskId, newStatus) {
 
         const result = await response.json();
         if (result.success) {
-            showToast('✅ تم تحديث حالة المهمة', 'success');
+            showToast('success', 'تم التحديث!', 'تغيرت حالة المهمة بنجاح');
             closeTaskDetailsModal();
             await loadTasks();
             await loadStats();
         } else {
-            alert('❌ ' + (result.error || 'فشل تحديث المهمة'));
+            showToast('error', 'فشل التحديث', result.error || 'تعذر تحديث المهمة');
         }
     } catch (error) {
         console.error('❌ Error updating task:', error);
-        alert('❌ خطأ في تحديث المهمة');
+        showToast('error', 'خطأ في التحديث', 'تعذر الاتصال بالخادم');
     }
 }
 
@@ -376,17 +400,33 @@ function populateAssignSelect() {
 
 function copyWorkspaceCode() {
     const code = workspace.code;
+    const codeEl = document.getElementById('workspaceCode');
+    const codeText = document.getElementById('codeText');
+    
     navigator.clipboard.writeText(code).then(() => {
-        showToast('✅ تم نسخ الكود: ' + code, 'success');
+        // Change to checkmark
+        codeEl.classList.add('copied');
+        codeText.textContent = '✓ تم النسخ';
+        
+        // Show success toast
+        showToast('success', 'تم النسخ!', `كود المساحة: ${code}`);
+        
+        // Reset after 2 seconds
+        setTimeout(() => {
+            codeEl.classList.remove('copied');
+            codeText.textContent = code;
+        }, 2000);
     }).catch(() => {
+        // Fallback: show prompt
         prompt('كود المساحة:', code);
+        showToast('info', 'كود المساحة', code);
     });
 }
 
 function logout() {
     if (confirm('هل تريد تسجيل الخروج؟')) {
         localStorage.clear();
-        showToast('✅ تم تسجيل الخروج بنجاح', 'success');
+        showToast('success', 'تم تسجيل الخروج', 'نراك قريباً!');
         setTimeout(() => {
             window.location.href = '/login.html';
         }, 1000);
@@ -399,32 +439,46 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
-function showToast(message, type = 'success') {
-    // Create toast element
-    const toast = document.createElement('div');
-    toast.style.cssText = `
-        position: fixed;
-        bottom: 24px;
-        left: 50%;
-        transform: translateX(50%);
-        background: var(--surface-elevated);
-        border: 1px solid var(--border-color);
-        color: var(--text-primary);
-        padding: 16px 24px;
-        border-radius: var(--radius-md);
-        box-shadow: var(--shadow-xl);
-        z-index: 10000;
-        font-size: 14px;
-        font-weight: 500;
-        animation: slideUp 0.3s ease;
-    `;
-    toast.textContent = message;
-    document.body.appendChild(toast);
+// ============================================
+// 🔔 Advanced Toast Notification System
+// ============================================
+let toastId = 0;
 
-    setTimeout(() => {
-        toast.style.animation = 'fadeOut 0.3s ease';
+function showToast(type, title, message) {
+    const container = document.getElementById('toastContainer');
+    const id = toastId++;
+    
+    const icons = {
+        success: '✅',
+        error: '❌',
+        warning: '⚠️',
+        info: 'ℹ️'
+    };
+    
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.id = `toast-${id}`;
+    toast.innerHTML = `
+        <div class="toast-icon">${icons[type]}</div>
+        <div class="toast-content">
+            <div class="toast-title">${title}</div>
+            <div class="toast-message">${message}</div>
+        </div>
+        <button class="toast-close" onclick="removeToast(${id})">×</button>
+    `;
+    
+    container.appendChild(toast);
+    
+    // Auto remove after 4 seconds
+    setTimeout(() => removeToast(id), 4000);
+}
+
+function removeToast(id) {
+    const toast = document.getElementById(`toast-${id}`);
+    if (toast) {
+        toast.classList.add('removing');
         setTimeout(() => toast.remove(), 300);
-    }, 3000);
+    }
 }
 
 // ============================================

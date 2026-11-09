@@ -3,68 +3,67 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Workspace - نظام إدارة المهام للمبرمجين</title>
+    <title>TaskFlow - نظام إدارة المهام للمبرمجين</title>
     
-    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <style>
-        /* ============================================
-           🎨 Modern Dark Theme - Variables
-           ============================================ */
+        /* =============================================
+           🎨 ADVANCED ANIMATIONS SYSTEM
+           ============================================= */
+        
         :root {
-            /* Colors - Dark Slate Theme */
-            --bg-primary: #0f172a;
-            --bg-secondary: #1e293b;
-            --bg-tertiary: #334155;
-            --bg-hover: #475569;
+            /* Colors */
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #0f1420;
+            --bg-tertiary: #1a1f2e;
+            --bg-elevated: #1e2533;
             
-            /* Surface Colors */
-            --surface-base: #1e293b;
-            --surface-elevated: #334155;
-            --surface-overlay: rgba(15, 23, 42, 0.95);
+            --surface-glass: rgba(30, 37, 51, 0.7);
+            --surface-glow: rgba(139, 92, 246, 0.05);
             
-            /* Text Colors */
-            --text-primary: #f1f5f9;
+            --text-primary: #f8fafc;
             --text-secondary: #cbd5e1;
             --text-tertiary: #94a3b8;
             --text-disabled: #64748b;
             
-            /* Accent Colors */
-            --accent-primary: #8b5cf6;
-            --accent-primary-hover: #7c3aed;
-            --accent-secondary: #06b6d4;
+            --accent-purple: #8b5cf6;
+            --accent-purple-glow: rgba(139, 92, 246, 0.4);
+            --accent-cyan: #06b6d4;
+            --accent-cyan-glow: rgba(6, 182, 212, 0.3);
             --accent-success: #10b981;
             --accent-warning: #f59e0b;
             --accent-danger: #ef4444;
             
-            /* Border & Divider */
-            --border-color: #334155;
-            --border-hover: #475569;
-            --divider: rgba(148, 163, 184, 0.1);
+            --border-subtle: rgba(148, 163, 184, 0.08);
+            --border-medium: rgba(148, 163, 184, 0.12);
+            --border-strong: rgba(148, 163, 184, 0.2);
             
-            /* Shadows */
-            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
-            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
-            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
+            /* Animation Timing */
+            --ease-smooth: cubic-bezier(0.4, 0.0, 0.2, 1);
+            --ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            --ease-elastic: cubic-bezier(0.68, -0.6, 0.32, 1.6);
+            
+            /* Timing */
+            --duration-fast: 150ms;
+            --duration-normal: 250ms;
+            --duration-slow: 400ms;
+            --duration-slower: 600ms;
             
             /* Spacing */
             --radius-sm: 8px;
             --radius-md: 12px;
             --radius-lg: 16px;
             --radius-xl: 20px;
+            --radius-full: 9999px;
             
             /* Fonts */
             --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+            --font-mono: 'JetBrains Mono', monospace;
         }
 
-        /* ============================================
-           🎯 Base Styles
-           ============================================ */
         * {
             margin: 0;
             padding: 0;
@@ -83,34 +82,55 @@
             -moz-osx-font-smoothing: grayscale;
         }
 
-        /* ============================================
-           🌟 Hero Section
-           ============================================ */
-        .hero-bg {
+        /* =============================================
+           🌌 ANIMATED BACKGROUND
+           ============================================= */
+        
+        .animated-bg {
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
             bottom: 0;
             z-index: 0;
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
             overflow: hidden;
+            background: radial-gradient(ellipse at top, #1e293b 0%, var(--bg-primary) 50%);
         }
 
-        .hero-bg::before {
+        .animated-bg::before {
             content: '';
             position: absolute;
             top: -50%;
-            right: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
-            animation: pulse 15s ease-in-out infinite;
+            right: -30%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, var(--accent-purple-glow) 0%, transparent 60%);
+            animation: float 20s ease-in-out infinite;
+            opacity: 0.3;
         }
 
-        @keyframes pulse {
-            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.3; }
-            50% { transform: scale(1.2) rotate(180deg); opacity: 0.5; }
+        .animated-bg::after {
+            content: '';
+            position: absolute;
+            bottom: -50%;
+            left: -30%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, var(--accent-cyan-glow) 0%, transparent 60%);
+            animation: float 25s ease-in-out infinite reverse;
+            opacity: 0.2;
+        }
+
+        @keyframes float {
+            0%, 100% { 
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(30px, -30px) scale(1.1);
+            }
+            66% {
+                transform: translate(-20px, 20px) scale(0.9);
+            }
         }
 
         .grid-overlay {
@@ -120,15 +140,56 @@
             right: 0;
             bottom: 0;
             background-image: 
-                linear-gradient(var(--divider) 1px, transparent 1px),
-                linear-gradient(90deg, var(--divider) 1px, transparent 1px);
-            background-size: 50px 50px;
-            opacity: 0.3;
+                linear-gradient(var(--border-subtle) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+            background-size: 64px 64px;
+            opacity: 0.4;
+            animation: grid-pulse 4s ease-in-out infinite;
         }
 
-        /* ============================================
-           📦 Container & Layout
-           ============================================ */
+        @keyframes grid-pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Floating particles */
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--accent-purple);
+            border-radius: 50%;
+            opacity: 0.2;
+            animation: particle-float 15s infinite;
+        }
+
+        .particle:nth-child(1) { left: 10%; animation-delay: 0s; }
+        .particle:nth-child(2) { left: 30%; animation-delay: 2s; }
+        .particle:nth-child(3) { left: 50%; animation-delay: 4s; }
+        .particle:nth-child(4) { left: 70%; animation-delay: 6s; }
+        .particle:nth-child(5) { left: 90%; animation-delay: 8s; }
+
+        @keyframes particle-float {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.3;
+            }
+            90% {
+                opacity: 0.3;
+            }
+            100% {
+                transform: translateY(-100vh) scale(1);
+                opacity: 0;
+            }
+        }
+
+        /* =============================================
+           📦 CONTAINER & LAYOUT
+           ============================================= */
+        
         .container {
             position: relative;
             z-index: 1;
@@ -138,54 +199,100 @@
             min-height: 100vh;
             display: flex;
             flex-direction: column;
-            gap: 40px;
+            gap: 48px;
         }
 
-        /* ============================================
-           🎯 Header
-           ============================================ */
+        /* =============================================
+           ✨ ANIMATED HEADER
+           ============================================= */
+        
         .header {
             text-align: center;
-            padding: 40px 0;
-            animation: fadeInDown 0.8s ease;
+            padding: 60px 0 40px;
+            animation: fade-slide-down var(--duration-slower) var(--ease-smooth);
+        }
+
+        @keyframes fade-slide-down {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         .logo {
             display: inline-flex;
             align-items: center;
-            gap: 12px;
-            margin-bottom: 20px;
+            gap: 14px;
+            margin-bottom: 28px;
+            position: relative;
+            animation: logo-entrance 1s var(--ease-bounce) 0.3s both;
+        }
+
+        @keyframes logo-entrance {
+            0% {
+                opacity: 0;
+                transform: scale(0.5) rotate(-180deg);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) rotate(0deg);
+            }
         }
 
         .logo-icon {
-            width: 48px;
-            height: 48px;
-            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
-            border-radius: var(--radius-md);
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            border-radius: var(--radius-lg);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 24px;
-            box-shadow: var(--shadow-lg);
+            font-size: 28px;
+            box-shadow: 
+                0 0 30px var(--accent-purple-glow),
+                0 10px 25px rgba(0, 0, 0, 0.3);
+            position: relative;
+            animation: icon-glow 3s ease-in-out infinite;
+        }
+
+        @keyframes icon-glow {
+            0%, 100% {
+                box-shadow: 
+                    0 0 30px var(--accent-purple-glow),
+                    0 10px 25px rgba(0, 0, 0, 0.3);
+            }
+            50% {
+                box-shadow: 
+                    0 0 50px var(--accent-purple-glow),
+                    0 10px 30px rgba(0, 0, 0, 0.4);
+            }
         }
 
         .logo-text {
-            font-size: 28px;
-            font-weight: 800;
-            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            font-size: 32px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
+            letter-spacing: -0.02em;
         }
 
         .header h1 {
-            font-size: 42px;
-            font-weight: 800;
-            margin-bottom: 12px;
+            font-size: 48px;
+            font-weight: 900;
+            margin-bottom: 16px;
             background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+            animation: fade-slide-down var(--duration-slower) var(--ease-smooth) 0.1s both;
         }
 
         .header p {
@@ -193,11 +300,14 @@
             color: var(--text-tertiary);
             max-width: 600px;
             margin: 0 auto;
+            font-weight: 500;
+            animation: fade-slide-down var(--duration-slower) var(--ease-smooth) 0.2s both;
         }
 
-        /* ============================================
-           🎴 Cards Grid
-           ============================================ */
+        /* =============================================
+           🎴 ANIMATED CARDS GRID
+           ============================================= */
+        
         .cards-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
@@ -208,71 +318,133 @@
         }
 
         .card {
-            background: var(--surface-base);
-            border: 1px solid var(--border-color);
+            background: var(--surface-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-medium);
             border-radius: var(--radius-xl);
-            padding: 32px;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: var(--shadow-md);
+            padding: 36px;
             position: relative;
             overflow: hidden;
-            animation: fadeInUp 0.8s ease;
+            transition: all var(--duration-slow) var(--ease-smooth);
+            animation: fade-slide-up var(--duration-slower) var(--ease-smooth) both;
         }
 
+        .card:nth-child(1) { animation-delay: 0.2s; }
+        .card:nth-child(2) { animation-delay: 0.35s; }
+        .card:nth-child(3) { animation-delay: 0.5s; }
+
+        @keyframes fade-slide-up {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Animated border gradient */
         .card::before {
             content: '';
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-cyan));
             opacity: 0;
-            transition: opacity 0.3s ease;
+            transition: opacity var(--duration-normal) var(--ease-smooth);
+        }
+
+        /* Glow effect */
+        .card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, var(--surface-glow) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity var(--duration-slow) var(--ease-smooth);
+            pointer-events: none;
         }
 
         .card:hover {
-            transform: translateY(-4px);
-            border-color: var(--border-hover);
-            box-shadow: var(--shadow-xl);
+            transform: translateY(-8px);
+            border-color: var(--border-strong);
+            box-shadow: 
+                0 20px 40px rgba(0, 0, 0, 0.4),
+                0 0 0 1px var(--border-strong);
         }
 
         .card:hover::before {
             opacity: 1;
         }
 
+        .card:hover::after {
+            opacity: 1;
+        }
+
+        .card:active {
+            transform: translateY(-4px);
+            transition-duration: var(--duration-fast);
+        }
+
         .card-icon {
-            width: 56px;
-            height: 56px;
+            width: 64px;
+            height: 64px;
             border-radius: var(--radius-md);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 28px;
-            margin-bottom: 20px;
-            background: var(--surface-elevated);
-            border: 1px solid var(--border-color);
+            font-size: 32px;
+            margin-bottom: 24px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-medium);
+            position: relative;
+            transition: all var(--duration-normal) var(--ease-smooth);
+        }
+
+        .card:hover .card-icon {
+            transform: scale(1.1) rotate(5deg);
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 20px var(--accent-purple-glow);
         }
 
         .card h2 {
-            font-size: 22px;
+            font-size: 24px;
             font-weight: 700;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
             color: var(--text-primary);
+            transition: color var(--duration-normal);
+        }
+
+        .card:hover h2 {
+            color: var(--accent-purple);
         }
 
         .card p {
-            font-size: 14px;
+            font-size: 15px;
             color: var(--text-tertiary);
-            margin-bottom: 24px;
+            margin-bottom: 28px;
             line-height: 1.7;
         }
 
-        /* ============================================
-           📝 Form Elements
-           ============================================ */
+        /* =============================================
+           📝 ANIMATED FORM ELEMENTS
+           ============================================= */
+        
         .form-group {
-            margin-bottom: 20px;
+            margin-bottom: 22px;
+            animation: fade-in var(--duration-normal) var(--ease-smooth);
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
 
         .form-group label {
@@ -280,9 +452,10 @@
             font-size: 13px;
             font-weight: 600;
             color: var(--text-secondary);
-            margin-bottom: 8px;
+            margin-bottom: 10px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.8px;
+            transition: color var(--duration-normal);
         }
 
         .input-wrapper {
@@ -291,57 +464,71 @@
 
         .form-group input {
             width: 100%;
-            padding: 12px 16px;
+            padding: 14px 18px;
             background: var(--bg-secondary);
-            border: 1px solid var(--border-color);
+            border: 1px solid var(--border-medium);
             border-radius: var(--radius-md);
             color: var(--text-primary);
             font-size: 15px;
             font-family: var(--font-sans);
-            transition: all 0.3s ease;
+            transition: all var(--duration-normal) var(--ease-smooth);
             outline: none;
         }
 
+        /* Input focus animation */
         .form-group input:focus {
-            border-color: var(--accent-primary);
+            border-color: var(--accent-purple);
             background: var(--bg-primary);
-            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+            box-shadow: 
+                0 0 0 3px var(--accent-purple-glow),
+                0 4px 12px rgba(0, 0, 0, 0.2);
+            transform: translateY(-1px);
         }
 
         .form-group input::placeholder {
             color: var(--text-disabled);
+            transition: opacity var(--duration-normal);
+        }
+
+        .form-group input:focus::placeholder {
+            opacity: 0.5;
         }
 
         .form-group input.monospace {
             font-family: var(--font-mono);
-            letter-spacing: 1px;
+            letter-spacing: 2px;
             text-transform: uppercase;
+            font-weight: 600;
         }
 
         .input-hint {
             font-size: 12px;
             color: var(--text-disabled);
-            margin-top: 6px;
+            margin-top: 8px;
             display: block;
+            opacity: 0.8;
         }
 
-        /* ============================================
-           🔘 Buttons
-           ============================================ */
+        /* =============================================
+           🔘 ANIMATED BUTTONS
+           ============================================= */
+        
         .btn {
             width: 100%;
-            padding: 14px 24px;
+            padding: 16px 28px;
             border: none;
             border-radius: var(--radius-md);
             font-size: 15px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.3s ease;
             position: relative;
             overflow: hidden;
             font-family: var(--font-sans);
+            transition: all var(--duration-normal) var(--ease-smooth);
+            letter-spacing: 0.3px;
         }
 
+        /* Button ripple effect */
         .btn::before {
             content: '';
             position: absolute;
@@ -350,25 +537,43 @@
             width: 0;
             height: 0;
             border-radius: 50%;
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.3);
             transform: translate(-50%, -50%);
             transition: width 0.6s, height 0.6s;
         }
 
         .btn:active::before {
-            width: 300px;
-            height: 300px;
+            width: 400px;
+            height: 400px;
+        }
+
+        /* Shimmer effect */
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::after {
+            left: 100%;
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, var(--accent-primary), var(--accent-primary-hover));
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
             color: white;
-            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+            box-shadow: 0 4px 16px var(--accent-purple-glow);
         }
 
         .btn-primary:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(139, 92, 246, 0.4);
+            box-shadow: 
+                0 8px 24px var(--accent-purple-glow),
+                0 0 0 2px var(--accent-purple);
         }
 
         .btn-primary:active {
@@ -381,98 +586,137 @@
             transform: none !important;
         }
 
-        /* ============================================
-           ⚠️ Error & Loading States
-           ============================================ */
+        .btn.loading {
+            pointer-events: none;
+        }
+
+        .btn.loading .btn-text {
+            opacity: 0;
+        }
+
+        .btn .spinner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            opacity: 0;
+        }
+
+        .btn.loading .spinner {
+            opacity: 1;
+        }
+
+        @keyframes spin {
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* =============================================
+           ⚠️ ERROR & LOADING STATES
+           ============================================= */
+        
         .error-message {
             background: rgba(239, 68, 68, 0.1);
             border: 1px solid rgba(239, 68, 68, 0.3);
             color: var(--accent-danger);
-            padding: 12px 16px;
+            padding: 14px 18px;
             border-radius: var(--radius-md);
             font-size: 14px;
             margin-bottom: 20px;
             display: none;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
+            animation: shake 0.5s var(--ease-smooth);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
         }
 
         .error-message.show {
             display: flex;
+            animation: fade-slide-up var(--duration-normal) var(--ease-smooth);
         }
 
         .loading-state {
             display: none;
             text-align: center;
-            padding: 16px;
+            padding: 18px;
             color: var(--text-tertiary);
             font-size: 14px;
+            font-weight: 500;
         }
 
         .loading-state.show {
             display: block;
+            animation: fade-in var(--duration-normal);
         }
 
-        .spinner {
-            display: inline-block;
-            width: 20px;
-            height: 20px;
-            border: 3px solid var(--border-color);
-            border-top-color: var(--accent-primary);
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-            margin-left: 8px;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        /* ============================================
-           🎯 Features Section
-           ============================================ */
+        /* =============================================
+           🎯 FEATURES SECTION
+           ============================================= */
+        
         .features {
-            background: var(--surface-base);
-            border: 1px solid var(--border-color);
+            background: var(--surface-glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-medium);
             border-radius: var(--radius-xl);
-            padding: 40px;
-            margin-top: 40px;
-            box-shadow: var(--shadow-md);
+            padding: 48px;
+            margin-top: 20px;
+            animation: fade-slide-up var(--duration-slower) var(--ease-smooth) 0.6s both;
         }
 
         .features h3 {
-            font-size: 20px;
+            font-size: 22px;
             font-weight: 700;
             text-align: center;
-            margin-bottom: 32px;
+            margin-bottom: 40px;
             color: var(--text-primary);
         }
 
         .features-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 32px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 36px;
         }
 
         .feature-item {
             text-align: center;
+            transition: transform var(--duration-normal) var(--ease-smooth);
+        }
+
+        .feature-item:hover {
+            transform: translateY(-4px);
         }
 
         .feature-icon {
-            font-size: 36px;
-            margin-bottom: 12px;
-            filter: grayscale(0.3);
+            font-size: 40px;
+            margin-bottom: 14px;
+            display: inline-block;
+            transition: transform var(--duration-normal) var(--ease-elastic);
+        }
+
+        .feature-item:hover .feature-icon {
+            transform: scale(1.2) rotate(5deg);
         }
 
         .feature-text {
             font-size: 14px;
             color: var(--text-secondary);
-            font-weight: 500;
+            font-weight: 600;
         }
 
-        /* ============================================
-           📱 Responsive Design
-           ============================================ */
+        /* =============================================
+           📱 RESPONSIVE
+           ============================================= */
+        
         @media (max-width: 1200px) {
             .cards-grid {
                 grid-template-columns: 1fr;
@@ -482,7 +726,7 @@
 
         @media (max-width: 768px) {
             .header h1 {
-                font-size: 32px;
+                font-size: 36px;
             }
 
             .header p {
@@ -490,49 +734,52 @@
             }
 
             .card {
-                padding: 24px;
+                padding: 28px;
             }
 
             .features-grid {
                 grid-template-columns: repeat(2, 1fr);
-                gap: 24px;
+                gap: 28px;
+            }
+
+            .features {
+                padding: 36px 24px;
             }
         }
 
-        /* ============================================
-           🎬 Animations
-           ============================================ */
-        @keyframes fadeInDown {
-            from {
-                opacity: 0;
-                transform: translateY(-20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        /* =============================================
+           🎬 CUSTOM SCROLLBAR
+           ============================================= */
+        
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
         }
 
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
         }
 
-        .card:nth-child(1) { animation-delay: 0.1s; }
-        .card:nth-child(2) { animation-delay: 0.2s; }
-        .card:nth-child(3) { animation-delay: 0.3s; }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--accent-purple), var(--accent-cyan));
+            border-radius: 10px;
+            border: 2px solid var(--bg-secondary);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, var(--accent-cyan), var(--accent-purple));
+        }
     </style>
 </head>
 <body>
-    <!-- Background -->
-    <div class="hero-bg">
+    <!-- Animated Background -->
+    <div class="animated-bg">
         <div class="grid-overlay"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
     </div>
 
     <!-- Main Container -->
@@ -583,12 +830,12 @@
                     </div>
 
                     <button type="submit" class="btn btn-primary">
-                        🚀 إنشاء المساحة الآن
+                        <span class="btn-text">🚀 إنشاء المساحة الآن</span>
+                        <span class="spinner"></span>
                     </button>
                 </form>
 
                 <div class="loading-state" id="createLoading">
-                    <span class="spinner"></span>
                     جاري إنشاء المساحة...
                 </div>
             </div>
@@ -627,12 +874,12 @@
                     </div>
 
                     <button type="submit" class="btn btn-primary">
-                        🚪 الانضمام للفريق
+                        <span class="btn-text">🚪 الانضمام للفريق</span>
+                        <span class="spinner"></span>
                     </button>
                 </form>
 
                 <div class="loading-state" id="joinLoading">
-                    <span class="spinner"></span>
                     جاري التحقق...
                 </div>
             </div>
@@ -660,12 +907,12 @@
                     </div>
 
                     <button type="submit" class="btn btn-primary">
-                        🚀 دخول
+                        <span class="btn-text">🚀 دخول</span>
+                        <span class="spinner"></span>
                     </button>
                 </form>
 
                 <div class="loading-state" id="loginLoading">
-                    <span class="spinner"></span>
                     جاري تسجيل الدخول...
                 </div>
             </div>
@@ -706,19 +953,28 @@
     <script>
         const API_URL = window.location.origin + '/api';
 
-        // ===========================================
-        // Create Workspace Handler
-        // ===========================================
+        // Add loading class to buttons
+        function setButtonLoading(button, loading) {
+            if (loading) {
+                button.classList.add('loading');
+                button.disabled = true;
+            } else {
+                button.classList.remove('loading');
+                button.disabled = false;
+            }
+        }
+
+        // Create Workspace
         document.getElementById('createForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const button = e.target.querySelector('.btn');
+            setButtonLoading(button, true);
+            hideError('create');
 
             const teamName = document.getElementById('createTeamName').value;
             const userName = document.getElementById('createUserName').value;
             const userEmail = document.getElementById('createUserEmail').value;
             const password = document.getElementById('createPassword').value;
-
-            showLoading('create');
-            hideError('create');
 
             try {
                 const response = await fetch(`${API_URL}/workspaces`, {
@@ -735,15 +991,9 @@
                 const result = await response.json();
 
                 if (result.success) {
-                    const workspace = result.data.workspace;
-                    const owner = result.data.owner;
-                    const token = result.data.token;
-
-                    localStorage.setItem('workspace', JSON.stringify(workspace));
-                    localStorage.setItem('member', JSON.stringify(owner));
-                    localStorage.setItem('token', token);
-
-                    alert(`✅ تم إنشاء المساحة بنجاح!\n\nكود المساحة: ${workspace.code}\n\nسيتم تحويلك الآن...`);
+                    localStorage.setItem('workspace', JSON.stringify(result.data.workspace));
+                    localStorage.setItem('member', JSON.stringify(result.data.owner));
+                    localStorage.setItem('token', result.data.token);
                     window.location.href = '/app.html';
                 } else {
                     showError('create', result.error || 'فشل إنشاء المساحة');
@@ -751,23 +1001,21 @@
             } catch (error) {
                 showError('create', 'خطأ في الاتصال بالخادم');
             } finally {
-                hideLoading('create');
+                setButtonLoading(button, false);
             }
         });
 
-        // ===========================================
-        // Join Workspace Handler
-        // ===========================================
+        // Join Workspace
         document.getElementById('joinForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const button = e.target.querySelector('.btn');
+            setButtonLoading(button, true);
+            hideError('join');
 
             const code = document.getElementById('joinCode').value.toUpperCase();
             const userName = document.getElementById('joinUserName').value;
             const userEmail = document.getElementById('joinUserEmail').value;
             const password = document.getElementById('joinPassword').value;
-
-            showLoading('join');
-            hideError('join');
 
             try {
                 const workspaceResponse = await fetch(`${API_URL}/workspaces/${code}`);
@@ -796,8 +1044,6 @@
                     localStorage.setItem('workspace', JSON.stringify(workspace));
                     localStorage.setItem('member', JSON.stringify(registerResult.data.member));
                     localStorage.setItem('token', registerResult.data.token);
-
-                    alert(`✅ تم الانضمام بنجاح!\n\nمرحباً بك في: ${workspace.name}`);
                     window.location.href = '/app.html';
                 } else {
                     showError('join', registerResult.error || 'فشل الانضمام');
@@ -805,21 +1051,19 @@
             } catch (error) {
                 showError('join', error.message || 'خطأ في الاتصال بالخادم');
             } finally {
-                hideLoading('join');
+                setButtonLoading(button, false);
             }
         });
 
-        // ===========================================
-        // Login Handler
-        // ===========================================
+        // Login
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const button = e.target.querySelector('.btn');
+            setButtonLoading(button, true);
+            hideError('login');
 
             const email = document.getElementById('loginEmail').value;
             const password = document.getElementById('loginPassword').value;
-
-            showLoading('login');
-            hideError('login');
 
             try {
                 const response = await fetch(`${API_URL}/auth/login`, {
@@ -843,7 +1087,6 @@
                         localStorage.setItem('workspace', JSON.stringify(workspaceResult.data));
                         localStorage.setItem('member', JSON.stringify(member));
                         localStorage.setItem('token', token);
-
                         window.location.href = '/app.html';
                     } else {
                         showError('login', 'فشل في جلب معلومات المساحة');
@@ -854,30 +1097,16 @@
             } catch (error) {
                 showError('login', 'خطأ في الاتصال بالخادم');
             } finally {
-                hideLoading('login');
+                setButtonLoading(button, false);
             }
         });
 
-        // ===========================================
         // Auto-uppercase for workspace code
-        // ===========================================
         document.getElementById('joinCode').addEventListener('input', (e) => {
             e.target.value = e.target.value.toUpperCase();
         });
 
-        // ===========================================
-        // Helper Functions
-        // ===========================================
-        function showLoading(form) {
-            document.getElementById(`${form}Loading`).classList.add('show');
-            document.querySelector(`#${form}Form button`).disabled = true;
-        }
-
-        function hideLoading(form) {
-            document.getElementById(`${form}Loading`).classList.remove('show');
-            document.querySelector(`#${form}Form button`).disabled = false;
-        }
-
+        // Helper functions
         function showError(form, message) {
             const errorEl = document.getElementById(`${form}Error`);
             const errorTextEl = document.getElementById(`${form}ErrorText`);
@@ -888,6 +1117,8 @@
         function hideError(form) {
             document.getElementById(`${form}Error`).classList.remove('show');
         }
+
+        console.log('✨ TaskFlow with Advanced Animations initialized');
     </script>
 </body>
 </html>
