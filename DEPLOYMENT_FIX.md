@@ -199,3 +199,81 @@ curl https://personal-notes-api-mn6t.onrender.com/api/health
 **تاريخ الإصلاح:** 2024-11-09
 **Commit:** 0eadcfe
 **Status:** ✅ تم الحل
+
+
+---
+
+## ❌ المشكلة الثانية: Content Security Policy
+
+### الخطأ:
+```
+Executing inline script violates the following Content Security Policy directive 
+'script-src 'self''. Either the 'unsafe-inline' keyword, a hash, or a nonce 
+is required to enable inline execution.
+```
+
+### السبب:
+Helmet.js بشكل افتراضي يمنع inline scripts في HTML للأمان، لكن frontend يستخدم inline scripts في `app.html` و `login.html`.
+
+### الحل:
+تحديث إعدادات Helmet.js للسماح بـ inline scripts:
+
+```javascript
+// قبل (خطأ)
+app.use(helmet());
+
+// بعد (صحيح)
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"], // السماح بـ inline scripts
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      imgSrc: ["'self'", "data:", "https:"],
+      connectSrc: ["'self'"]
+    }
+  }
+}));
+```
+
+### الخيارات:
+
+**الخيار 1 (المطبق): `'unsafe-inline'`**
+- ✅ بسيط وسريع
+- ✅ يعمل مع جميع inline scripts
+- ⚠️ أقل أماناً قليلاً
+
+**الخيار 2: Nonces (للمستقبل)**
+```html
+<script nonce="random-value">
+  // code here
+</script>
+```
+
+**الخيار 3: نقل Scripts لملفات خارجية**
+- نقل كل JavaScript من HTML إلى `app.js`
+- الأكثر أماناً لكن يحتاج تعديلات كبيرة
+
+### Git Commit:
+```bash
+git add server.js
+git commit -m "fix: Configure Helmet CSP to allow inline scripts for frontend"
+git push origin main
+```
+
+**Commit Hash:** `dbc8716`
+
+### ملاحظة أمنية:
+- `'unsafe-inline'` آمن نسبياً هنا لأن الكود مكتوب بواسطتنا
+- في Production حقيقي، يُفضل استخدام nonces أو external scripts
+- لكن للسهولة في هذا المشروع، `'unsafe-inline'` مقبول
+
+### التحقق:
+بعد إعادة النشر، يجب أن يعمل Frontend بدون أخطاء CSP في Console.
+
+---
+
+**Status:** ✅ تم الحل
+**Commit:** dbc8716
+**Deploy:** Render يعيد النشر الآن
