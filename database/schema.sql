@@ -23,8 +23,8 @@ CREATE TABLE IF NOT EXISTS members (
   id SERIAL PRIMARY KEY,
   workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
   name VARCHAR(255) NOT NULL,
-  email VARCHAR(255) UNIQUE,
-  password_hash VARCHAR(255), -- bcrypt hash للأمان
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password_hash VARCHAR(255) NOT NULL, -- bcrypt hash للأمان
   role VARCHAR(50) DEFAULT 'member', -- 'owner', 'admin', or 'member'
   avatar_color VARCHAR(7) DEFAULT '#667eea', -- لون للأفاتار
   last_login TIMESTAMP,
