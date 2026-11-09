@@ -194,24 +194,29 @@ async function loadStats() {
 function displayMembers() {
     const container = document.getElementById('membersList');
     
-    if (allMembers.length === 0) {
+    console.log('📋 عرض الأعضاء:', allMembers);
+    
+    if (!allMembers || allMembers.length === 0) {
         container.innerHTML = '<div class="empty-state">لا يوجد أعضاء</div>';
         return;
     }
 
-    container.innerHTML = allMembers.map(member => `
-        <div class="member-item">
-            <div class="member-avatar" style="background-color: ${member.avatar_color}">
-                ${member.name.charAt(0)}
-            </div>
-            <div>
-                <div style="font-weight: bold; font-size: 0.9rem;">${member.name}</div>
-                <div style="font-size: 0.75rem; color: #999;">
-                    ${member.role === 'owner' ? 'مالك' : 'عضو'}
+    container.innerHTML = allMembers.map(member => {
+        console.log('👤 عضو:', member);
+        return `
+            <div class="member-item">
+                <div class="member-avatar" style="background-color: ${member.avatar_color || '#667eea'}">
+                    ${(member.name || 'U').charAt(0).toUpperCase()}
+                </div>
+                <div>
+                    <div style="font-weight: bold; font-size: 0.9rem;">${member.name || 'بدون اسم'}</div>
+                    <div style="font-size: 0.75rem; color: #999;">
+                        ${member.role === 'owner' ? 'مالك' : 'عضو'}
+                    </div>
                 </div>
             </div>
-        </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 function populateAssignSelect() {
@@ -336,27 +341,57 @@ async function updateTaskStatus(taskId, newStatus) {
     }
 }
 
+let currentTaskId = null;
+
 function openTaskDetails(taskId) {
-    // TODO: فتح modal لتفاصيل المهمة مع التعليقات
     const task = allTasks.find(t => t.id === taskId);
     if (!task) return;
 
-    // عرض خيارات سريعة
-    const statusOptions = [
-        { value: 'todo', label: '⏳ قيد الانتظار' },
-        { value: 'in_progress', label: '🔄 جاري العمل' },
-        { value: 'in_review', label: '👀 قيد المراجعة' },
-        { value: 'done', label: '✅ مكتمل' }
-    ];
+    currentTaskId = taskId;
 
-    const newStatus = prompt(`المهمة: ${task.title}\n\nاختر الحالة الجديدة:\n${statusOptions.map((o, i) => `${i+1}. ${o.label}`).join('\n')}`);
+    // ملء البيانات
+    document.getElementById('taskDetailsTitle').textContent = task.title;
+    document.getElementById('taskDetailsDescription').textContent = task.description || 'لا يوجد وصف';
+    document.getElementById('taskDetailsStatus').value = task.status;
     
-    if (newStatus) {
-        const statusIndex = parseInt(newStatus) - 1;
-        if (statusIndex >= 0 && statusIndex < statusOptions.length) {
-            updateTaskStatus(taskId, statusOptions[statusIndex].value);
-        }
-    }
+    // الأولوية
+    const priorityText = {
+        'low': 'منخفضة 🟢',
+        'medium': 'متوسطة 🟡',
+        'high': 'عالية 🔴'
+    }[task.priority];
+    const priorityClass = `priority-${task.priority}`;
+    document.getElementById('taskDetailsPriority').innerHTML = 
+        `<span class="priority-badge ${priorityClass}">${priorityText}</span>`;
+    
+    // المسندة إلى
+    const assignedText = task.assigned_to ? 
+        `<div style="display: flex; align-items: center; gap: 10px;">
+            <div class="task-assigned-avatar" style="background-color: ${task.assigned_to_color}">
+                ${task.assigned_to_name.charAt(0)}
+            </div>
+            <span>${task.assigned_to_name}</span>
+        </div>` : 
+        'غير مسندة';
+    document.getElementById('taskDetailsAssigned').innerHTML = assignedText;
+
+    // فتح Modal
+    document.getElementById('taskDetailsModal').classList.add('active');
+}
+
+function closeTaskDetailsModal() {
+    document.getElementById('taskDetailsModal').classList.remove('active');
+    currentTaskId = null;
+}
+
+async function updateTaskStatusFromModal() {
+    if (!currentTaskId) return;
+    
+    const newStatus = document.getElementById('taskDetailsStatus').value;
+    await updateTaskStatus(currentTaskId, newStatus);
+    
+    // إغلاق Modal
+    closeTaskDetailsModal();
 }
 
 // ============= Modal Functions =============
@@ -401,6 +436,13 @@ function setupEventListeners() {
     document.getElementById('addTaskModal').addEventListener('click', (e) => {
         if (e.target.id === 'addTaskModal') {
             closeAddTaskModal();
+        }
+    });
+
+    // Close task details modal on outside click
+    document.getElementById('taskDetailsModal').addEventListener('click', (e) => {
+        if (e.target.id === 'taskDetailsModal') {
+            closeTaskDetailsModal();
         }
     });
 }

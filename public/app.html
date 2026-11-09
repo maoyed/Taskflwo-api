@@ -943,6 +943,42 @@
         </div>
     </div>
 
+    <!-- Task Details Modal -->
+    <div class="modal" id="taskDetailsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="taskDetailsTitle">تفاصيل المهمة</h2>
+                <button class="close-btn" onclick="closeTaskDetailsModal()">&times;</button>
+            </div>
+            <div id="taskDetailsContent">
+                <div class="form-group">
+                    <label>الوصف</label>
+                    <p id="taskDetailsDescription" style="padding: 12px; background: #f9fafb; border-radius: 8px; margin: 0;"></p>
+                </div>
+                <div class="form-group">
+                    <label>الحالة</label>
+                    <select id="taskDetailsStatus" class="form-control" onchange="updateTaskStatusFromModal()">
+                        <option value="todo">⏳ قيد الانتظار</option>
+                        <option value="in_progress">🔄 جاري العمل</option>
+                        <option value="in_review">👀 قيد المراجعة</option>
+                        <option value="done">✅ مكتمل</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>مسندة إلى</label>
+                    <p id="taskDetailsAssigned" style="padding: 12px; background: #f9fafb; border-radius: 8px; margin: 0;"></p>
+                </div>
+                <div class="form-group">
+                    <label>الأولوية</label>
+                    <p id="taskDetailsPriority"></p>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="btn btn-primary" style="flex: 1;" onclick="closeTaskDetailsModal()">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="app.js"></script>
 </body>
 </html>
